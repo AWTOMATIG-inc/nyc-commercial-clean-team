@@ -5,7 +5,9 @@ Site: nyccleantinc.com. Next.js App Router + MongoDB, self-hosted on a VPS (PM2 
 ## Site structure (don't re-derive)
 
 - 3 page systems: static constant-driven routes (`services/*`, `service-area/*`, `industries/*`), a MongoDB blog (`BlogModel`), and 74 MongoDB CMS landing pages (`PageModel`) at root slugs like `/janitorial-services-nyc` via `src/app/(quotes)/[slug]/page.jsx`.
-- The 74 CMS pages share copy, features and stats on purpose (client confirmed). Don't "fix" that. Index them all; expect some long-tail ones to stay unindexed.
+- All 74 CMS pages stay; the redirect plan was dropped (client reversed it, Dec 2026). To stop Google grouping them as duplicates, each page gets unique text through two optional `PageModel` fields, `contentTitle` (max 70) and `contentBody` (max 500, plain text, blank line = paragraph). Edited in the dashboard `PageForm`, rendered by `src/components/quote/PageContentSection.jsx` after the stats band, hidden when empty. Features and stats still repeat across pages. Index them all; expect some long-tail ones to stay unindexed.
+- Content rollout for the 74 pages is open and blocked on client input (neighborhoods, property types, services, local experience). Don't invent facts. A CSV-to-DB script must not run against production without the user's go-ahead.
+- Internal links block (`RelatedPages.jsx`, `relatedPages.js`) was redesigned as two cards. Links carry `{ href, label, fullLabel }`: short `label` on screen, `fullLabel` in `title` and `aria-label`.
 - Canonical service URLs: `/services/{category}/{slug}` (recurring, specialty, surface, support). Old flat routes 301 to these.
 - `services/specialty.js` exports `speciality` (that spelling).
 
