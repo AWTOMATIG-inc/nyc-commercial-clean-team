@@ -97,12 +97,6 @@ export default function Footer() {
                   </a>
                 </li>
               ))}
-              <Link
-                href="/privacy-policy"
-                className="hidden lg:block text-light underline hover:text-blue-500 relative lg:top-13 xl:top-6.25 h-0"
-              >
-                Privacy Policy
-              </Link>
             </ul>
           </div>
           <div>
@@ -133,12 +127,6 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
-              <Link
-                href="/terms-of-service"
-                className="hidden lg:block text-light underline hover:text-blue-500 relative lg:top-13 xl:top-6.25 h-0"
-              >
-                Terms of Service
-              </Link>
             </ul>
           </div>
           <div className="sm:hidden">
@@ -171,12 +159,6 @@ export default function Footer() {
                   </a>
                 </li>
               ))}
-              <Link
-                href="/privacy-policy"
-                className="hidden lg:block text-light underline hover:text-blue-500 relative lg:top-13.75 xl:top-6.75 h-0"
-              >
-                Cookies settings
-              </Link>
             </ul>
           </div>
         </div>
@@ -196,23 +178,23 @@ export default function Footer() {
             </a>
             . All rights reserved.
           </p>
-          <div className="flex flex-col md:flex-row gap-4 lg:hidden">
+          <div className="flex flex-col md:flex-row gap-4 lg:gap-8">
             <Link
               href="/privacy-policy"
-              className="text-light underline hover:text-blue-500 relative xl:right-57.5 2xl:right-57.5"
+              className="text-light underline hover:text-blue-500"
             >
               Privacy Policy
             </Link>
 
             <Link
               href="/terms-of-service"
-              className="text-light underline hover:text-blue-500 relative xl:right-57.5 2xl:right-32.5"
+              className="text-light underline hover:text-blue-500"
             >
               Terms of Service
             </Link>
             <Link
               href="/privacy-policy"
-              className="text-light underline hover:text-blue-500 relative xl:right-57.5 2xl:right-12"
+              className="text-light underline hover:text-blue-500"
             >
               Cookies settings
             </Link>

@@ -40,6 +40,14 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - `facilityType` must match `industryOptions` in `src/constant/booking/booking.js`.
 - `/api/chat` has a rate limiter.
 
+## Admin quote status (Dec 2026): done
+
+- Admin Quote Requests page can change status from the table row and the drawer (`QuoteStatusSelect`). Values: `pending`, `reviewed`, `approved` (`QUOTE_STATUSES` in `quoteModel.js`).
+- `QuoteModel` had no `status` field before, so nothing could save. Old quotes have none stored; the pending filter in `GET /api/quote` treats a missing status as pending.
+- `PATCH /api/quote/[id]` validates the status. Auth comes from `src/proxy.js` (all non-public `/api` routes need the admin token).
+- Pagination total now respects the active tab filter.
+- Not browser-tested before push (commit 141bbd5). Verify on the live page.
+
 ## GTM: done
 
 `src/lib/gtm.js` plus the snippet in `src/app/layout.js`, using `NEXT_PUBLIC_GTM_ID`.
