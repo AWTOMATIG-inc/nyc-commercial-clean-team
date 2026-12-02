@@ -50,6 +50,7 @@ export default function PageForm({ pagesData, pageNames }) {
     reset,
     control,
     register,
+    watch,
     handleSubmit,
     formState: { errors },
   } = useForm({
@@ -58,9 +59,14 @@ export default function PageForm({ pagesData, pageNames }) {
       title: pagesData?.title || "",
       subTitle: pagesData?.subTitle || "",
       shortDescription: pagesData?.shortDescription || "",
+      contentTitle: pagesData?.contentTitle || "",
+      contentBody: pagesData?.contentBody || "",
     },
     resolver: yupResolver(pageYupSchema()),
   });
+
+  const contentTitleLength = (watch("contentTitle") || "").length;
+  const contentBodyLength = (watch("contentBody") || "").length;
 
   const onSubmit = async (e) => {
     const formData = new FormData();
@@ -68,6 +74,9 @@ export default function PageForm({ pagesData, pageNames }) {
     formData.append("title", e.title);
     formData.append("subTitle", e.subTitle);
     formData.append("shortDescription", e.shortDescription);
+    // Always append, even when empty, so clearing the section saves.
+    formData.append("contentTitle", e.contentTitle ?? "");
+    formData.append("contentBody", e.contentBody ?? "");
 
     if (comparedList.length === 0)
       return toast.error("Compare list is required");
@@ -283,11 +292,63 @@ export default function PageForm({ pagesData, pageNames }) {
             </div>
           </div>
 
-          {/* Section 2: Banner & Features */}
+          {/* Section 2: Local Content (optional) */}
+          <div className="space-y-4 pt-4 border-t border-slate-100">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2 flex items-center gap-2">
+              <Icon icon="lucide:file-text" className="w-4 h-4 text-[#1d2f64]" />
+              <span>2. Local Content Section (optional)</span>
+            </h3>
+
+            <div className="space-y-6">
+              <div>
+                <InputBox
+                  id="contentTitle"
+                  label="Content Heading"
+                  maxLength={70}
+                  error={errors.contentTitle?.message}
+                  {...register("contentTitle")}
+                />
+                <p className="text-xs text-slate-500 mt-1 text-right">
+                  {contentTitleLength}/70
+                </p>
+              </div>
+
+              <div className="flex flex-col space-y-1.5 w-full">
+                <label
+                  htmlFor="contentBody"
+                  className="text-xs font-bold text-slate-800 uppercase tracking-wider block"
+                >
+                  Content Body
+                </label>
+                <textarea
+                  id="contentBody"
+                  rows={5}
+                  maxLength={500}
+                  className={`w-full px-4 py-3 text-xs bg-white border ${
+                    errors.contentBody
+                      ? "border-rose-500 bg-rose-50/20"
+                      : "border-slate-300 hover:border-slate-400"
+                  } rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d2f64]/15 focus:border-[#1d2f64] text-slate-900 placeholder:text-slate-400 font-medium transition-all shadow-2xs`}
+                  {...register("contentBody")}
+                />
+                {errors.contentBody && (
+                  <p className="text-xs font-semibold text-rose-500 mt-1 pl-0.5">
+                    {errors.contentBody.message}
+                  </p>
+                )}
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span>Blank line = new paragraph. Leave both empty to hide the section.</span>
+                  <span>{contentBodyLength}/500</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Banner & Features */}
           <div className="space-y-4 pt-4 border-t border-slate-100">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2 flex items-center gap-2">
               <Icon icon="lucide:image" className="w-4 h-4 text-[#1d2f64]" />
-              <span>2. Banner Image & Key Features</span>
+              <span>3. Banner Image & Key Features</span>
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -388,11 +449,11 @@ export default function PageForm({ pagesData, pageNames }) {
             </div>
           </div>
 
-          {/* Section 3: Compare Showcase */}
+          {/* Section 4: Compare Showcase */}
           <div className="space-y-4 pt-4 border-t border-slate-100">
             <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2 flex items-center gap-2">
               <Icon icon="lucide:columns" className="w-4 h-4 text-[#1d2f64]" />
-              <span>3. Before & After Facility Showcase Cards</span>
+              <span>4. Before & After Facility Showcase Cards</span>
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -498,12 +559,12 @@ export default function PageForm({ pagesData, pageNames }) {
             </div>
           </div>
 
-          {/* Section 4: Performance Statistics */}
+          {/* Section 5: Performance Statistics */}
           <div className="space-y-4 pt-4 border-t border-slate-100">
             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
               <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
                 <Icon icon="lucide:bar-chart-3" className="w-4 h-4 text-[#1d2f64]" />
-                <span>4. Performance Statistics Section</span>
+                <span>5. Performance Statistics Section</span>
               </h3>
               <div className="flex items-center gap-2">
                 <input
