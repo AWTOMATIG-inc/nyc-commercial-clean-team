@@ -52,8 +52,12 @@ export async function GET(request) {
   const skip = (page - 1) * limit;
   let searchQuery = {};
   if (query) {
-    if (query.status !== "all") {
-      searchQuery.status = query.status;
+    if (query.status && query.status !== "all") {
+      // Older quotes have no status field; they count as pending.
+      searchQuery =
+        query.status === "pending"
+          ? { $or: [{ status: "pending" }, { status: { $exists: false } }] }
+          : { status: query.status };
     }
   }
   try {
@@ -63,7 +67,7 @@ export async function GET(request) {
       .limit(limit)
       .sort({ createdAt: -1 });
 
-    const total = await QuoteModel.countDocuments();
+    const total = await QuoteModel.countDocuments(searchQuery);
     const quoteData = {
       success: true,
       data: quotes,

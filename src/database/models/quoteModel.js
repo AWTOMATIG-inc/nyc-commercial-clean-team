@@ -1,5 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 
+export const QUOTE_STATUSES = ["pending", "reviewed", "approved"];
+
 const quoteSchema = new Schema(
   {
     fullName: {
@@ -35,6 +37,11 @@ const quoteSchema = new Schema(
       type: String,
       required: [true, "Zip code is required"],
       trim: true,
+    },
+    status: {
+      type: String,
+      enum: QUOTE_STATUSES,
+      default: "pending",
     },
   },
   {

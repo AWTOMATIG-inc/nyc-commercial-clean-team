@@ -3,12 +3,14 @@
 import React from "react";
 import { Icon } from "@iconify/react";
 import StatusBadge from "./StatusBadge";
+import QuoteStatusSelect from "./QuoteStatusSelect";
 
 export default function QuoteDrawer({
   quote,
   isOpen,
   onClose,
   onDelete,
+  onStatusChange,
 }) {
   if (!isOpen || !quote) return null;
 
@@ -29,7 +31,14 @@ export default function QuoteDrawer({
               <h2 className="text-xl font-extrabold font-jetbrains text-slate-900">
                 #NYC-{quote._id?.slice(-6).toUpperCase()}
               </h2>
-              <StatusBadge status={quote.status || "pending"} />
+              {onStatusChange ? (
+                <QuoteStatusSelect
+                  value={quote.status || "pending"}
+                  onChange={(s) => onStatusChange(quote._id, s)}
+                />
+              ) : (
+                <StatusBadge status={quote.status || "pending"} />
+              )}
             </div>
             <p className="text-xs text-slate-500 mt-1">
               Requested on {quote.createdAt ? new Date(quote.createdAt).toLocaleDateString() : "Recent"}

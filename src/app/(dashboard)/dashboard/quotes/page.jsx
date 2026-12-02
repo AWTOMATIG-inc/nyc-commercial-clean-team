@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useTransition, useMemo } from "react";
 import { Icon } from "@iconify/react";
 import toast from "react-hot-toast";
-import StatusBadge from "@/components/dashboard/ui/StatusBadge";
+import QuoteStatusSelect from "@/components/dashboard/ui/QuoteStatusSelect";
 import DataTable from "@/components/dashboard/ui/DataTable";
 import Pagination from "@/components/dashboard/ui/Pagination";
 import QuoteDrawer from "@/components/dashboard/ui/QuoteDrawer";
@@ -54,6 +54,33 @@ export default function QuotesManagementPage() {
       toast.success("Quote request deleted successfully!");
     } catch (error) {
       toast.error(error.message);
+    }
+  };
+
+  const handleStatusChange = async (id, status) => {
+    const previous = quotes.find((q) => q._id === id)?.status || "pending";
+    if (previous === status) return;
+
+    // Optimistic update, rolled back if the request fails.
+    const apply = (s) => {
+      setQuotes((qs) => qs.map((q) => (q._id === id ? { ...q, status: s } : q)));
+      setSelectedQuote((sq) => (sq && sq._id === id ? { ...sq, status: s } : sq));
+    };
+    apply(status);
+
+    try {
+      const res = await fetch(`/api/quote/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) throw new Error("Failed to update status");
+      toast.success(`Marked as ${status}`);
+      // Re-fetch so a filtered tab drops quotes that no longer match.
+      if (statusVal !== "all") setIsRefresh((r) => !r);
+    } catch (err) {
+      apply(previous);
+      toast.error(err.message);
     }
   };
 
@@ -131,7 +158,12 @@ export default function QuotesManagementPage() {
     },
     {
       header: "Status",
-      cell: (row) => <StatusBadge status={row.status || "pending"} />,
+      cell: (row) => (
+        <QuoteStatusSelect
+          value={row.status || "pending"}
+          onChange={(s) => handleStatusChange(row._id, s)}
+        />
+      ),
     },
     {
       header: "Actions",
@@ -245,6 +277,7 @@ export default function QuotesManagementPage() {
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
         onDelete={(id) => handleDelete(id)}
+        onStatusChange={handleStatusChange}
       />
     </div>
   );
