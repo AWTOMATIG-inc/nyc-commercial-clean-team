@@ -13,10 +13,10 @@ export async function PUT(request, context) {
   // An empty string is a valid value and clears the field.
   if (
     String(pageValues?.contentTitle ?? "").trim().length > 70 ||
-    String(pageValues?.contentBody ?? "").trim().length > 500
+    String(pageValues?.contentBody ?? "").trim().length > 2000
   ) {
     return NextResponse.json(
-      { error: "Content heading max 70 and body max 500 characters" },
+      { error: "Content heading max 70 and body max 2000 characters" },
       { status: 400 },
     );
   }

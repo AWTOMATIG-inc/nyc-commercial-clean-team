@@ -18,7 +18,7 @@ export default function PageContentSection({ title, body }) {
       )}
       {paragraphs.length > 0 && (
         <div
-          className={`max-w-3xl mx-auto space-y-4 ${heading ? "mt-6" : ""}`}
+          className={`space-y-4 ${heading ? "mt-6" : ""}`}
         >
           {paragraphs.map((p, i) => (
             <p

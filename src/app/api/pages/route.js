@@ -10,10 +10,10 @@ export async function POST(request) {
  const pageName=pageValues?.pageName
   if (
     String(pageValues?.contentTitle ?? "").trim().length > 70 ||
-    String(pageValues?.contentBody ?? "").trim().length > 500
+    String(pageValues?.contentBody ?? "").trim().length > 2000
   ) {
     return NextResponse.json(
-      { error: "Content heading max 70 and body max 500 characters" },
+      { error: "Content heading max 70 and body max 2000 characters" },
       { status: 400 },
     );
   }

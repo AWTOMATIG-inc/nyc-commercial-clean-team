@@ -323,7 +323,7 @@ export default function PageForm({ pagesData, pageNames }) {
                 <textarea
                   id="contentBody"
                   rows={5}
-                  maxLength={500}
+                  maxLength={2000}
                   className={`w-full px-4 py-3 text-xs bg-white border ${
                     errors.contentBody
                       ? "border-rose-500 bg-rose-50/20"
@@ -338,7 +338,7 @@ export default function PageForm({ pagesData, pageNames }) {
                 )}
                 <div className="flex items-center justify-between text-xs text-slate-500">
                   <span>Blank line = new paragraph. Leave both empty to hide the section.</span>
-                  <span>{contentBodyLength}/500</span>
+                  <span>{contentBodyLength}/2000</span>
                 </div>
               </div>
             </div>

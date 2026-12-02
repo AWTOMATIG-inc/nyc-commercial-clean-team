@@ -14,6 +14,6 @@ export const pageYupSchema = () =>
         .max(70, "Heading must be 70 characters or fewer"),
       contentBody: yup
         .string()
-        .max(500, "Body must be 500 characters or fewer"),
+        .max(2000, "Body must be 2000 characters or fewer"),
     })
     .required();
