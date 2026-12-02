@@ -6,8 +6,17 @@ import { NextResponse } from "next/server";
 export async function POST(request) {
   const formData = await request.formData();
   const pageValues = Object.fromEntries(formData);
-  // {pageName,title,subTitle,shortDescription,facilities,stats,features,bannerImage}
+  // {pageName,title,subTitle,shortDescription,contentTitle,contentBody,facilities,stats,features,bannerImage}
  const pageName=pageValues?.pageName
+  if (
+    String(pageValues?.contentTitle ?? "").trim().length > 70 ||
+    String(pageValues?.contentBody ?? "").trim().length > 500
+  ) {
+    return NextResponse.json(
+      { error: "Content heading max 70 and body max 500 characters" },
+      { status: 400 },
+    );
+  }
   try {
     await db_connect();
     // const pageData=false

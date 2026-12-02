@@ -9,5 +9,11 @@ export const pageYupSchema = () =>
         .string()
         .required("Short description is required")
         .min(5, "Short description must be at least 5 character"),
+      contentTitle: yup
+        .string()
+        .max(70, "Heading must be 70 characters or fewer"),
+      contentBody: yup
+        .string()
+        .max(500, "Body must be 500 characters or fewer"),
     })
     .required();

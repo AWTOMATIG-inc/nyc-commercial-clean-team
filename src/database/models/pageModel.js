@@ -24,6 +24,9 @@ const pageSchema = new Schema(
         name: { type: String, required: [true, "SubTitle is required"] },
       },
     ],
+    // Optional local-content section. Empty means the section is not rendered.
+    contentTitle: { type: String, trim: true, maxlength: 70, default: "" },
+    contentBody: { type: String, trim: true, maxlength: 500, default: "" },
     bannerImage: { type: String, required: [true, "Full name is required"] },
     stats: [
       {

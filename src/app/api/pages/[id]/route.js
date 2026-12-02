@@ -9,6 +9,17 @@ export async function PUT(request, context) {
   const { id } = await context.params;
   const formData = await request.formData();
   const pageValues = Object.fromEntries(formData);
+  // Update validators are off, so enforce the content limits here.
+  // An empty string is a valid value and clears the field.
+  if (
+    String(pageValues?.contentTitle ?? "").trim().length > 70 ||
+    String(pageValues?.contentBody ?? "").trim().length > 500
+  ) {
+    return NextResponse.json(
+      { error: "Content heading max 70 and body max 500 characters" },
+      { status: 400 },
+    );
+  }
 
   try {
     await db_connect();
