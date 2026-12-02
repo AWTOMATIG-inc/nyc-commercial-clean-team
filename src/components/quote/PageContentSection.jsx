@@ -23,7 +23,7 @@ export default function PageContentSection({ title, body }) {
           {paragraphs.map((p, i) => (
             <p
               key={i}
-              className="text-slate/80 leading-relaxed text-base md:text-lg"
+              className="text-slate/80 leading-relaxed text-base md:text-lg text-justify hyphens-auto"
             >
               {p}
             </p>
