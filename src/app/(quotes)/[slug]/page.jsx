@@ -3,6 +3,7 @@ import ChatCategorySync from "@/components/chat/ChatCategorySync";
 import Counter from "@/components/Counter";
 import ImageComparisonSlider from "@/components/ImageComparisonSlider";
 import ManagerReview from "@/components/quote/ManagerReview";
+import PageContentSection from "@/components/quote/PageContentSection";
 import ProfessionalCareServices from "@/components/quote/ProfessionalCareServices";
 import QuoteForm from "@/components/quote/QuoteForm";
 import { getFeedback } from "@/utility/getFeedback";
@@ -131,6 +132,11 @@ const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
           ))}
         </div>
       </section>
+
+      <PageContentSection
+        title={pageDetail.contentTitle}
+        body={pageDetail.contentBody}
+      />
 
       <section className="container mt-10 md:mt-14 lg:mt-20">
         <div className="text-center">
