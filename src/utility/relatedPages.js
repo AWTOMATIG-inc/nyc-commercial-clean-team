@@ -27,9 +27,13 @@ const parse = (slug) => {
   return { slug, service, location: loc.label };
 };
 
-const toLink = ({ slug, service, location }) => ({
+// `label` is the short form shown inside a group that already names the other
+// half ("Also serving" lists boroughs, "More services in X" lists services).
+// `fullLabel` is the whole phrase, kept for title and aria-label.
+const toLink = (shortKey) => ({ slug, service, location }) => ({
   href: `/${slug}`,
-  label: `${titleCase(service)} in ${location}`,
+  label: shortKey === "location" ? location : titleCase(service),
+  fullLabel: `${titleCase(service)} in ${location}`,
 });
 
 export function getRelatedPages(slug, allSlugs, limit = 6) {
@@ -40,7 +44,7 @@ export function getRelatedPages(slug, allSlugs, limit = 6) {
   const sameService = parsed
     .filter((p) => p.service === current.service)
     .slice(0, limit)
-    .map(toLink);
+    .map(toLink("location"));
 
   // One page per other service, in the same location as the current page.
   const seen = new Set();
@@ -48,7 +52,7 @@ export function getRelatedPages(slug, allSlugs, limit = 6) {
     .filter((p) => p.location === current.location && p.service !== current.service)
     .filter((p) => !seen.has(p.service) && seen.add(p.service))
     .slice(0, limit + 2)
-    .map(toLink);
+    .map(toLink("service"));
 
   return { sameService, sameLocation, location: current.location };
 }
