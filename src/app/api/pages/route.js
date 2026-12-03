@@ -65,10 +65,26 @@ export async function GET(request) {
   const limit = Number(query?.limit) || 10;
   const skip = (page - 1) * limit;
   let searchQuery = {};
-  if (query) {
-    if (query.title) {
-      searchQuery.title = query.title;
-    }
+  // Search across all pages by page name, title or the ID shown in the dashboard.
+  const rawSearch = (query.search || query.title || "")
+    .trim()
+    .replace(/^#?NYC-/i, "")
+    .slice(0, 100);
+  if (rawSearch) {
+    const escaped = rawSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    searchQuery.$or = [
+      { pageName: { $regex: escaped, $options: "i" } },
+      { title: { $regex: escaped, $options: "i" } },
+      {
+        $expr: {
+          $regexMatch: {
+            input: { $toString: "$_id" },
+            regex: escaped,
+            options: "i",
+          },
+        },
+      },
+    ];
   }
   try {
     await db_connect();
@@ -77,10 +93,12 @@ export async function GET(request) {
       .limit(limit)
       .sort({ createdAt: -1 });
 
-    const total = await PageModel.countDocuments();
+    const total = await PageModel.countDocuments(searchQuery);
+    const overall = rawSearch ? await PageModel.countDocuments() : total;
     const PageData = {
       success: true,
       data: pageFilterData,
+      overall,
       pagination: {
         page: page,
         limit: limit,

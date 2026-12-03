@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useTransition, useMemo } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import toast from "react-hot-toast";
@@ -19,19 +19,25 @@ export default function PagesManagementPage() {
   const [isRefresh, setIsRefresh] = useState(false);
   const limit = 10;
 
-  const fetchPages = async (currentPage, currentStatusVal) => {
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [overallTotal, setOverallTotal] = useState(0);
+
+  const fetchPages = async (currentPage, currentStatusVal, search, signal) => {
     try {
       const res = await fetch(
-        `/api/pages?page=${currentPage}&limit=${limit}&status=${currentStatusVal}`
+        `/api/pages?page=${currentPage}&limit=${limit}&status=${currentStatusVal}&search=${encodeURIComponent(search)}`,
+        { signal }
       );
       if (!res.ok) throw new Error("Failed to fetch dynamic pages");
       const result = await res.json();
       if (result.success) {
         setPages(result.data || []);
         setTotalPages(result.pagination?.totalPages || 1);
-        setTotalItems(result.pagination?.total || (result.data || []).length);
+        setTotalItems(result.pagination?.total ?? 0);
+        setOverallTotal(result.overall ?? result.pagination?.total ?? 0);
       }
     } catch (err) {
+      if (err.name === "AbortError") return;
       console.error("Error loading dynamic pages:", err);
       toast.error(err.message);
     }
@@ -55,22 +61,27 @@ export default function PagesManagementPage() {
     }
   };
 
+  // Wait for typing to pause, then search from the first page.
   useEffect(() => {
-    startTransition(() => {
-      fetchPages(page, statusVal);
-    });
-  }, [page, statusVal, isRefresh]);
+    const t = setTimeout(() => {
+      const next = searchQuery.trim();
+      if (next !== debouncedSearch) {
+        setDebouncedSearch(next);
+        setPage(1);
+      }
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchQuery, debouncedSearch]);
 
-  const filteredPages = useMemo(() => {
-    if (!searchQuery.trim()) return pages;
-    const query = searchQuery.toLowerCase().trim();
-    return pages.filter((p) => {
-      const name = (p.pageName || "").toLowerCase();
-      const title = (p.title || "").toLowerCase();
-      const idStr = (p._id || "").toLowerCase();
-      return name.includes(query) || title.includes(query) || idStr.includes(query);
+  useEffect(() => {
+    const controller = new AbortController();
+    startTransition(() => {
+      fetchPages(page, statusVal, debouncedSearch, controller.signal);
     });
-  }, [pages, searchQuery]);
+    return () => controller.abort();
+  }, [page, statusVal, isRefresh, debouncedSearch]);
+
+  const filteredPages = pages;
 
   const columns = [
     {
@@ -165,7 +176,7 @@ export default function PagesManagementPage() {
       <div className="max-w-xs">
         <MetricCard
           title="Total Dynamic Pages"
-          value={totalItems.toString()}
+          value={overallTotal.toString()}
           icon="lucide:layers"
           badgeType="info"
         />
