@@ -185,8 +185,8 @@ export default function PageForm({ pagesData, pageNames }) {
 
   const handleCamparedCard = async () => {
     const { title, afterImage, beforeImage } = compareCard;
-    if (!title || !afterImage || !beforeImage) {
-      return toast.error("Title, before and after images are required!");
+    if (!afterImage || !beforeImage) {
+      return toast.error("Before and after images are required!");
     }
     const afterImageU = await imageUpload(afterImage);
     const beforeImageU = await imageUpload(beforeImage);
@@ -458,7 +458,7 @@ export default function PageForm({ pagesData, pageNames }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <InputBox
-                label="Showcase Title"
+                label="Showcase Title (optional)"
                 value={compareCard.title}
                 onChange={(e) =>
                   setCompareCard((prev) => ({ ...prev, title: e.target.value }))
@@ -537,9 +537,11 @@ export default function PageForm({ pagesData, pageNames }) {
                         className="object-cover w-full h-24"
                       />
                     </div>
-                    <p className="text-xs font-bold text-slate-900 text-center mt-2 truncate">
-                      {item.title}
-                    </p>
+                    {item.title && (
+                      <p className="text-xs font-bold text-slate-900 text-center mt-2 truncate">
+                        {item.title}
+                      </p>
+                    )}
                     <button
                       type="button"
                       onClick={async () => {

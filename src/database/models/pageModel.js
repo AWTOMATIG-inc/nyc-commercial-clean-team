@@ -56,7 +56,8 @@ const pageSchema = new Schema(
         },
         title: {
           type: String,
-          required: true,
+          trim: true,
+          default: "",
         },
         beforeImage: {
           type: String,

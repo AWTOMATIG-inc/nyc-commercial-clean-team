@@ -154,12 +154,14 @@ const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
               <ImageComparisonSlider
                 beforeImage={`/api/uploads/page/${item.beforeImage}`}
                 afterImage={`/api/uploads/page/${item.afterImage}`}
-                altBefore={`${item.title} before`}
-                altAfter={`${item.title} after`}
+                altBefore={`${item.title || "Facility"} before`}
+                altAfter={`${item.title || "Facility"} after`}
               />
-              <p className="text-sm  font-bold  py-6 text-center">
-                {item.title}
-              </p>
+              {item.title && (
+                <p className="text-sm  font-bold  py-6 text-center">
+                  {item.title}
+                </p>
+              )}
             </div>
           ))}
         </div>
