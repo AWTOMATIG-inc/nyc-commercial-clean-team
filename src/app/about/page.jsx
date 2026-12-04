@@ -4,6 +4,7 @@ import HowWeWork from "@/components/about/HowWeWork";
 import WhyChooseUs from "@/components/about/WhyChooseUs";
 import HeroBanner from "@/components/HeroBanner";
 import MarqueHighlightText from "@/components/MarqueHighlightText";
+import { getFeedback } from "@/utility/getFeedback";
 import { pageMeta } from "@/utility/pageMeta";
 export const metadata = pageMeta({
   path: "/about",
@@ -11,7 +12,8 @@ export const metadata = pageMeta({
   description:
     "Meet New York Commercial Clean Team: fully insured, background-checked commercial cleaners serving offices, retail and medical facilities across all five boroughs.",
 });
-export default function AboutUs() {
+export default async function AboutUs() {
+  const feedbacks = await getFeedback("about", 6);
   return (
     <main>
       <HeroBanner
@@ -25,7 +27,7 @@ and more across all five boroughs."
       <MarqueHighlightText marqueeText="Making Every Corner Shine. Professional Cleaning You Can Trust! Your Space, Our Care. Experience the Clean Difference. Making Every Corner Shine. Professional Cleaning You Can Trust! Your Space, Our Care. Experience the Clean Difference." />
       <WhyChooseUs />
       <HowWeWork />
-      <BestCustomerReviews />
+      <BestCustomerReviews feedbacks={feedbacks} />
     </main>
   );
 }

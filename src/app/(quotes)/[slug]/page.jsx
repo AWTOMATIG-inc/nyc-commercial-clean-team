@@ -51,13 +51,17 @@ export async function generateMetadata({ params }) {
 export default async function Quotes({ params }) {
   const { slug } = await params;
   const [feedbacks, pageDetail, allPages] = await Promise.all([
-    getFeedback(),
+    getFeedback(slug, 9),
     getCachedPage(slug),
     getPages(),
   ]);
   if (!pageDetail) {
     notFound();
   }
+  // Hide before/after items whose caption is still placeholder text.
+  const facilities = (pageDetail.facilities || []).filter(
+    (item) => !/lorem|ipsum|loram|ipsam/i.test(item.title || "")
+  );
   const related = getRelatedPages(slug, allPages.map((p) => p.pageName));
 const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
 
@@ -138,6 +142,7 @@ const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
         body={pageDetail.contentBody}
       />
 
+      {facilities.length > 0 && (
       <section className="container mt-10 md:mt-14 lg:mt-20">
         <div className="text-center">
           <h2 className="text-slate text-2xl md:text-3xl lg:text-4xl font-bold">
@@ -149,7 +154,7 @@ const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
         </div>
 
         <div className=" grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 mt-12">
-          {pageDetail.facilities.map((item) => (
+          {facilities.map((item) => (
             <div key={item.id}>
               <ImageComparisonSlider
                 beforeImage={`/api/uploads/page/${item.beforeImage}`}
@@ -166,6 +171,7 @@ const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
           ))}
         </div>
       </section>
+      )}
       <ManagerReview feedbacks={feedbacks} />
       <RelatedPages {...related} />
       <ProfessionalCareServices />

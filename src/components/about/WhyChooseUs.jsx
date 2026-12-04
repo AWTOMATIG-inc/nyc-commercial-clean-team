@@ -84,9 +84,9 @@ crews."
               </div>
             </div>
             <div className="mt-5 mb-10 lg:mb-0 text-center lg:text-left">
-              <p className="text-red text-5xl md:text-6xl lg:text-[96px] font-medium mt-4">5000+</p>
+              <p className="text-red text-5xl md:text-6xl lg:text-[96px] font-medium mt-4">57</p>
               <p className="my-4">
-                Installations and repairs completed successfully.
+                Google reviews, rated 4.9 out of 5.
               </p>
             </div>
           </div>

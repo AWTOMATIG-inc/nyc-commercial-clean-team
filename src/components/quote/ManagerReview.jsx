@@ -1,74 +1,10 @@
 "use client";
-import { timeAgo } from "@/utility/timeAgo";
+import { formatReviewDate } from "@/utility/formatReviewDate";
 import { Icon } from "@iconify/react";
 import Image from "next/image";
 import "swiper/css";
 import { Autoplay } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-const reviews = [
-  {
-    id: 1,
-    image: "MT",
-    name: "Maria T.",
-    position: "Operations Manager",
-    rating: 5,
-    review: `"The most reliable crew we've ever had.
-They never miss a night and the floors
-look brand new every morning."`,
-  },
-  {
-    id: 2,
-    image: "DR",
-    name: "David R.",
-    position: "Facility Director",
-    rating: 5,
-    review: `"Professional, insured, and they actually
-follow the custom checklist we provided.
-Highly recommend for medical offices."`,
-  },
-  {
-    id: 3,
-    image: "SK",
-    name: "Sarah K.",
-    position: "HR Administrator",
-    rating: 5,
-    review: `"Their eco-friendly products make a huge
-difference for our staff. Great
-communication with our account
-manager."`,
-  },
-  {
-    id: 4,
-    image: "MT",
-    name: "Maria T.",
-    position: "Operations Manager",
-    rating: 5,
-    review: `"The most reliable crew we've ever had.
-They never miss a night and the floors
-look brand new every morning."`,
-  },
-  {
-    id: 5,
-    image: "DR",
-    name: "David R.",
-    position: "Facility Director",
-    rating: 5,
-    review: `"Professional, insured, and they actually
-follow the custom checklist we provided.
-Highly recommend for medical offices."`,
-  },
-  {
-    id: 6,
-    image: "SK",
-    name: "Sarah K.",
-    position: "HR Administrator",
-    rating: 5,
-    review: `"Their eco-friendly products make a huge
-difference for our staff. Great
-communication with our account
-manager."`,
-  },
-];
 export default function ManagerReview({ feedbacks }) {
   return (
     <section className="container mt-10 md:mt-14 lg:mt-20">
@@ -89,7 +25,7 @@ export default function ManagerReview({ feedbacks }) {
               />
             ))}
         </div>
-        <p className="mt-0.5">4.9 out of 5 — based on 55 Google reviews</p>
+        <p className="mt-0.5">4.9 out of 5 — based on 57 Google reviews</p>
       </div>
 
       <div className="mt-12 ">
@@ -131,7 +67,7 @@ export default function ManagerReview({ feedbacks }) {
               modules={[Autoplay]}
             >
               {feedbacks.map((item) => (
-                <SwiperSlide style={{ height: "100%" }} key={item.id}>
+                <SwiperSlide style={{ height: "100%" }} key={item._id}>
                   <div className="flex  flex-col justify-between  border border-gray-300 p-8 rounded-[20px]  h-92.5 ">
                     <div>
                       <div className="relative right-1">
@@ -141,7 +77,7 @@ export default function ManagerReview({ feedbacks }) {
                           height="50"
                         />
                       </div>
-                      <p className="mt-2.5 text-base md:text-sm lg:text-[17.65px] text-justify">
+                      <p title={item?.feedback} className="mt-2.5 text-base md:text-sm lg:text-[17.65px] text-justify line-clamp-6">
                         {item?.feedback}
                       </p>
                     </div>
@@ -151,7 +87,7 @@ export default function ManagerReview({ feedbacks }) {
                           width={50}
                           height={50}
                           src={`/api/uploads/feedback/${item?.image}`}
-                          alt="user"
+                          alt={item?.clientName || "Client"}
                           className="size-10 rounded-full"
                         />
                         <div>
@@ -159,7 +95,7 @@ export default function ManagerReview({ feedbacks }) {
                             {item?.clientName}
                           </h5>
                           <p className="text-sm sm:text-sm lg:text-[15px] font-light">
-                            {timeAgo(item?.feedbackDate)}
+                            {formatReviewDate(item?.feedbackDate)}
                           </p>
                         </div>
                       </div>

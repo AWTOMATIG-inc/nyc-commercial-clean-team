@@ -1,5 +1,5 @@
 "use client";
-import { timeAgo } from "@/utility/timeAgo";
+import { formatReviewDate } from "@/utility/formatReviewDate";
 import { Icon } from "@iconify/react";
 import Image from "next/image";
 import "swiper/css";
@@ -52,7 +52,7 @@ services.”`}
           modules={[Autoplay]}
         >
           {feedbacks.map((item) => (
-            <SwiperSlide style={{ height: "100%" }} key={item.id}>
+            <SwiperSlide style={{ height: "100%" }} key={item._id}>
               <div className="flex  flex-col justify-between  border border-gray-300 p-8 rounded-[20px]  h-92.5 ">
                 <div>
                   <div className="relative right-1">
@@ -62,7 +62,7 @@ services.”`}
                       height="50"
                     />
                   </div>
-                  <p className="mt-2.5 text-base md:text-sm lg:text-[17.65px] text-justify">
+                  <p title={item?.feedback} className="mt-2.5 text-base md:text-sm lg:text-[17.65px] text-justify line-clamp-6">
                     {item?.feedback}
                   </p>
                 </div>
@@ -72,7 +72,7 @@ services.”`}
                       width={50}
                       height={50}
                       src={`/api/uploads/feedback/${item?.image}`}
-                      alt="user"
+                      alt={item?.clientName || "Client"}
                       className="size-10 rounded-full"
                     />
                     <div>
@@ -80,7 +80,7 @@ services.”`}
                         {item?.clientName}
                       </h5>
                       <p className="text-sm sm:text-sm lg:text-[15px] font-light">
-                        {timeAgo(item?.feedbackDate)}
+                        {formatReviewDate(item?.feedbackDate)}
                       </p>
                     </div>
                   </div>

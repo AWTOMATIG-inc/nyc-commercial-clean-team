@@ -2,30 +2,32 @@
 import { db_connect } from "@/database";
 import { FeedbackModel } from "@/database/models/feedbackModel";
 
-export const getFeedback = async () => {
+// Small stable string hash (FNV-1a), so the same seed always gives the same order.
+const hash = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+// No seed: the newest reviews. With a seed (a page slug): a stable sample that
+// differs from page to page, so pages don't all show the same testimonials.
+export const getFeedback = async (seed, limit = 12) => {
   try {
     await db_connect();
-    const feedbackData = await FeedbackModel.find()
-      .sort({ createdAt: -1 })
-      .limit(10)
-      .lean();
-    return JSON.parse(JSON.stringify(feedbackData));
+    const all = JSON.parse(
+      JSON.stringify(await FeedbackModel.find().sort({ createdAt: -1 }).lean())
+    );
+    if (!seed) return all.slice(0, limit);
+    return all
+      .map((item) => ({ item, key: hash(`${seed}:${item._id}`) }))
+      .sort((a, b) => a.key - b.key)
+      .slice(0, limit)
+      .map(({ item }) => item);
   } catch (err) {
     console.error(err);
     throw err;
   }
 };
-// export const getFeedback = async () => {
-//   try {
-//     const res = await fetch(process.env.BASE_URL + "/api/feedback", {
-//       cache: "no-store",
-//     });
-//     if (!res.ok) {
-//       throw new Error("feedback fetch failed");
-//     }
-//     return res.json();
-//   } catch (err) {
-//     console.error(err);
-//     throw err;
-//   }
-// };

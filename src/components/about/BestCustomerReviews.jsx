@@ -1,7 +1,6 @@
 "use client";
-import femaleAvatar from "@/assets/about/female-avatar.png";
-import maleAvatar from "@/assets/about/male-avatar.png";
 import glassClean from "@/assets/home/services/glass-clean.webp";
+import { formatReviewDate } from "@/utility/formatReviewDate";
 import { Icon } from "@iconify/react";
 import Image from "next/image";
 import { useRef, useState } from "react";
@@ -9,37 +8,6 @@ import { Autoplay, Pagination } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import CommonHeading from "../CommonHeading";
 import Counter from "../Counter";
-const reviews = [
-  
-  {
-    id: 2,
-    name: "Priya Mehta",
-    location: "Brooklyn",
-    rating: 5,
-    comment:
-      "Our retail space sees heavy foot traffic. New York Commercial Clean Team Inc. keeps it in excellent shape without us having to follow up. They handle it.",
-    image: femaleAvatar,
-  },
-  {
-    id: 1,
-    name: "David Park",
-    location: "Manhattan",
-    rating: 5,
-    comment:
-      "They've been cleaning our office building for over two years. The standard has never dropped — same team, same results, every week. That consistency is rare.",
-    image: maleAvatar,
-    
-  },
-  {
-    id: 3,
-    name: "Angela Torres",
-    location: "Queens",
-    rating: 5,
-    comment:
-      "Compliance matters in a medical setting. They understand that and execute accordingly. No reminders needed, no corners cut.",
-    image: femaleAvatar,
-  },
-];
 const steps = [
   {
     id: 1,
@@ -70,7 +38,8 @@ const steps = [
     image: glassClean,
   },
 ];
-export default function BestCustomerReviews() {
+export default function BestCustomerReviews({ feedbacks = [] }) {
+  const reviews = feedbacks;
   const [active, setActive] = useState(0);
   const swiperRef = useRef(null);
   return (
@@ -78,19 +47,27 @@ export default function BestCustomerReviews() {
       <CommonHeading
         center={true}
         title="Client Reviews"
-        heading="The Best Customers Says About Our Action
-        "
-        subHeading="Installations and repairs completed successfully."
+        heading="What Our Customers Say"
+        subHeading="Real Google reviews from the businesses we clean for."
       />
       <div className="grid grid-cols-1 md:grid-cols-2 border rounded-xl p-5 gap-8 sm:gap-10 my-8 sm:my-16">
         <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
           {reviews.map((review, i) => (
-            <div  onClick={()=> swiperRef.current.slideTo(i)} key={review.id} className=" rounded-xl relative bg-white h-71.25">
+            <div
+              onClick={() => swiperRef.current?.slideToLoop(i)}
+              key={review._id}
+              className="rounded-xl relative bg-white h-40 sm:h-71.25 cursor-pointer flex flex-col items-center justify-center gap-3 p-2"
+            >
               <Image
-                src={review.image}
-                alt={review.name}
-                className="object-cover rounded-xl absolute top-1/2 left-1/2 -translate-1/2 "
+                src={`/api/uploads/feedback/${review.image}`}
+                alt={review.clientName}
+                width={96}
+                height={96}
+                className="size-14 sm:size-24 rounded-full object-cover"
               />
+              <p className="text-xs sm:text-sm font-bold text-center line-clamp-2">
+                {review.clientName}
+              </p>
               {active === i && <div className="absolute top-0 left-0 w-full h-full bg-red-500/20  rounded-xl"><span className="flex flex-col justify-end items-center h-full pb-4 text-red-500"><Icon icon="gg:quote" width="48" height="48" /></span></div>}
             </div>
           ))}
@@ -108,8 +85,8 @@ export default function BestCustomerReviews() {
             onSwiper={(swiper) => (swiperRef.current = swiper)}
             onSlideChange={(swiper) => setActive(swiper.realIndex)}
           >
-            {reviews.map((review, id) => (
-              <SwiperSlide key={id}>
+            {reviews.map((review) => (
+              <SwiperSlide key={review._id}>
                 <div>
                   <div>
                     <div className="flex text-red relative -left-1">
@@ -124,11 +101,11 @@ export default function BestCustomerReviews() {
                     </div>
                     <span>Rated {review.rating}.0</span>
                   </div>
-                  <p className="my-4">{review.comment}</p>
+                  <p className="my-4">{review.feedback}</p>
                   <hr className="my-3" />
                   <div>
-                    <h4>{review.name}</h4>
-                    <p>{review.location}</p>
+                    <h4>{review.clientName}</h4>
+                    <p>{formatReviewDate(review.feedbackDate)}</p>
                   </div>
                 </div>
               </SwiperSlide>
