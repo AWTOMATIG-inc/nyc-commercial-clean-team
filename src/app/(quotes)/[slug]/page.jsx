@@ -58,10 +58,13 @@ export default async function Quotes({ params }) {
   if (!pageDetail) {
     notFound();
   }
-  // Hide before/after items whose caption is still placeholder text.
-  const facilities = (pageDetail.facilities || []).filter(
-    (item) => !/lorem|ipsum|loram|ipsam/i.test(item.title || "")
-  );
+  // Keep every before/after item. A caption that is still placeholder text is
+  // dropped, so the images show without it.
+  const isPlaceholder = (text) => /lorem|ipsum|loram|ipsam|placeholder/i.test(text || "");
+  const facilities = (pageDetail.facilities || []).map((item) => ({
+    ...item,
+    title: isPlaceholder(item.title) ? "" : item.title,
+  }));
   const related = getRelatedPages(slug, allPages.map((p) => p.pageName));
 const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
 
