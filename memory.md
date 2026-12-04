@@ -25,13 +25,23 @@ Done: merged competing office/day porter/window pages, www → non-www, footer s
 
 Open (code): FAQ/Service schema, LocalBusiness on contact page, better titles and links on industry pages (restaurant, retail).
 
-Open (not code): content writing, Google reviews, Google Business Profile, directory listings, backlinks (Authority Score 9).
+Open (not code): content writing, Google Business Profile, directory listings, backlinks (Authority Score 9).
 
 Left alone on purpose: low text-to-HTML ratio warnings, low word count on privacy, terms and about.
 
 ## Blocked
 
-- "Lorem ipsum" before/after facility captions on all 74 CMS pages. Waiting on real photos from the client.
+- Real before/after photos for the 74 CMS pages. Until they arrive, some showcase titles are still "lorem ipsum" or placeholder text. The page hides a placeholder title (`/lorem|ipsum|loram|ipsam|placeholder/i`) and still shows the images. Showcase title is optional.
+
+## Google reviews (Dec 2026): done
+
+- 38 five-star Google reviews (English, with text) are in the `feedbacks` collection, with profile photos in `uploads/feedback/` on the VPS. Source data: `scripts/data/google-reviews-2026-12-04.json` (Apify scrape, 57 reviews, 4.9 stars).
+- `scripts/import-google-reviews.mjs <json> [--commit]` replaces ALL existing reviews. Dry run by default. Run it on the VPS, not on a dev machine: photos go to local `uploads/` and `.env` points at production. It backs up the old reviews to `backups/` first.
+- `getFeedback(seed, limit)` in `src/utility/getFeedback.js`: no seed gives the newest 12 (homepage). A seed (the page slug) gives a stable sample, so each CMS page shows different reviews (9). About uses seed `about` (6).
+- Dates show as "Sep 2026" (`formatReviewDate`). The admin API `GET /api/feedback` returns every review (the 10 limit was removed).
+- Stat copy now reads "57 Google reviews, 4.9 stars". Update it by hand when the Google count changes. To refresh reviews later, scrape again and re-run the script.
+- The About page no longer has hard-coded reviews. "25+ years" is the confirmed wording. "500+ facilities" and "200+ happy customers" were confirmed true by the client.
+- Long Island restroom supply page text was edited by hand in the dashboard. Do not overwrite it from `content-74-pages.md`.
 
 ## Chatbot (Jul 2026): done
 
