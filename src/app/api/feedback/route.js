@@ -65,9 +65,7 @@ export async function POST(request) {
 export async function GET(request) {
   try {
     await db_connect();
-    const feedbackData = await FeedbackModel.find()
-      .sort({ createdAt: -1 })
-      .limit(10);
+    const feedbackData = await FeedbackModel.find().sort({ createdAt: -1 });
     if (!feedbackData) {
       return NextResponse.json(
         { error: "Feedback fetch failed" },
