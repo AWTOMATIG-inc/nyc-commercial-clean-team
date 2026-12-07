@@ -8,7 +8,7 @@ const bookingSchema = new Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "confirmed", "cencelled"],
+      enum: ["pending", "confirmed", "cancelled"],
       default: "pending",
     },
     firstName: {

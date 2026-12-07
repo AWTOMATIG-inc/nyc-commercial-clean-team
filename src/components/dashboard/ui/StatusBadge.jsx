@@ -24,6 +24,13 @@ const STATUS_MAP = {
     border: "border-rose-200",
     dot: "bg-rose-500",
   },
+  cenceled: {
+    label: "Cancelled",
+    bg: "bg-rose-50",
+    text: "text-rose-700",
+    border: "border-rose-200",
+    dot: "bg-rose-500",
+  },
   cencelled: {
     label: "Cancelled",
     bg: "bg-rose-50",

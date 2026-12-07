@@ -69,7 +69,11 @@ export async function PUT(request, context) {
   }
   try {
     await db_connect();
-    const editBooking = await BookingModel.findByIdAndUpdate(id, { status });
+    const editBooking = await BookingModel.findByIdAndUpdate(
+      id,
+      { status },
+      { runValidators: true },
+    );
     if (!editBooking) {
       return new NextResponse(
         { error: "Booking deletion failed" },
@@ -84,9 +88,9 @@ export async function PUT(request, context) {
     } else if (status === "confirmed") {
       statusMessage =
         "Great news! Your booking has been confirmed successfully.";
-    } else if (status === "cenceled") {
+    } else if (status === "cancelled") {
       statusMessage =
-        "We regret to inform you that your booking has been canceled. Please contact us for more information.";
+        "We regret to inform you that your booking has been cancelled. Please contact us for more information.";
     }
     const mail_html = `
           <div>
