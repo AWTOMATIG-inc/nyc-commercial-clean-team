@@ -135,7 +135,7 @@ export async function GET(request) {
   const skip = (page - 1) * limit;
   let searchQuery = {};
   if (query) {
-    if (query.status !== "all") {
+    if (query.status && query.status !== "all") {
       searchQuery.status = query.status;
     }
   }

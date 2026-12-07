@@ -64,7 +64,7 @@ function BookingsContent() {
       const st = String(b.status || "").toLowerCase().trim();
       if (st === "pending") counts.pending += 1;
       else if (st === "confirmed") counts.confirmed += 1;
-      else if (st === "cancelled" || st === "cencelled") counts.cancelled += 1;
+      else if (st === "cancelled" || st === "cencelled" || st === "cenceled") counts.cancelled += 1;
     });
     return counts;
   }, [bookings]);
@@ -128,7 +128,7 @@ function BookingsContent() {
       const st = String(b.status || "").toLowerCase();
       const matchesStatus =
         statusFilter === "all" ||
-        (statusFilter === "cancelled" ? ["cancelled", "cencelled"].includes(st) : st === statusFilter);
+        (statusFilter === "cancelled" ? ["cancelled", "cencelled", "cenceled"].includes(st) : st === statusFilter);
 
       // Facility Type check
       const matchesType =
