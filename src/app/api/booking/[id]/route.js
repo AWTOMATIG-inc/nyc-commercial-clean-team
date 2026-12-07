@@ -59,9 +59,9 @@ export async function DELETE(request, context) {
 }
 export async function PUT(request, context) {
   const { id } = await context.params;
-  const formData = await request.formData();
-  const { status } = Object.fromEntries(formData);
-  if (!formData.has("status")) {
+  const body = await request.json().catch(() => null);
+  const status = body?.status;
+  if (!status) {
     return NextResponse.json(
       { error: "Missing required fields" },
       { status: 400 },
