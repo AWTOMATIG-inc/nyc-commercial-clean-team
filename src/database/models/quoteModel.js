@@ -43,6 +43,17 @@ const quoteSchema = new Schema(
       enum: QUOTE_STATUSES,
       default: "pending",
     },
+    // Trash: null means live. Old docs have no field, which { deletedAt: null } also matches.
+    deletedAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
+    deletedBy: {
+      id: String,
+      name: String,
+      email: String,
+    },
   },
   {
     timestamps: true,
