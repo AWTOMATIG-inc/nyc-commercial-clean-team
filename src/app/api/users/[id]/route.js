@@ -3,6 +3,7 @@ import { UserModel } from "@/database/models/userModel";
 import { deleteFile } from "@/lib/deleteFile";
 import { fileuploader, UPLOAD_ERROR } from "@/lib/fileuploader";
 import { verifyToken } from "@/lib/jwt";
+import { getAdmin, isValidId, logActivity } from "@/lib/audit";
 import { NextResponse } from "next/server";
 
 const USER_ROLES = ["admin", "user"];
@@ -112,8 +113,39 @@ export async function PUT(request, context) {
 }
 export async function DELETE(request, context) {
   const { id } = await context.params;
+  if (!isValidId(id)) {
+    return NextResponse.json({ error: "user not found" }, { status: 404 });
+  }
   try {
+    const admin = await getAdmin(request);
+    if (!admin) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     await db_connect();
+    const user = await UserModel.findById(id).select("-password").lean();
+    if (!user) {
+      return NextResponse.json({ error: "user not found" }, { status: 404 });
+    }
+
+    // Users are hard-deleted, so record a copy first and stop if that fails.
+    try {
+      await logActivity({
+        request,
+        admin,
+        action: "user.delete",
+        entityType: "user",
+        entityId: id,
+        entityLabel: `${user.name || "Unknown"} (${user.email || "no email"})`,
+        snapshot: user,
+      });
+    } catch (error) {
+      console.error("Audit write failed, user not deleted:", error);
+      return NextResponse.json(
+        { error: "Could not record the delete, nothing was deleted" },
+        { status: 500 },
+      );
+    }
+
     const userData = await UserModel.findByIdAndDelete(id);
     if (!userData) {
       return NextResponse.json({ error: "user not found" }, { status: 404 });

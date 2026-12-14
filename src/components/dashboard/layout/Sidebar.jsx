@@ -78,6 +78,16 @@ const NAV_GROUPS = [
       },
     ],
   },
+  {
+    category: "SECURITY",
+    items: [
+      {
+        label: "Activity Log",
+        href: "/dashboard/activity",
+        icon: "lucide:history",
+      },
+    ],
+  },
 ];
 
 export default function Sidebar() {

@@ -58,6 +58,16 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - Pagination total now respects the active tab filter.
 - Not browser-tested before push (commit 141bbd5). Verify on the live page.
 
+## Trash and Activity Log (Dec 2026): done, not pushed at time of writing
+
+- Client reported "bookings get deleted automatically". Nothing deletes on its own; every loss was a manual admin DELETE, untraceable, and Atlas free tier has no backups. Fix: deletes are reversible, logged and emailed.
+- Bookings and Quotes have `deletedAt` (null = live) and `deletedBy {id,name,email}`. `DELETE /api/{booking|quote}/[id]` moves to Trash. `?permanent=true` only works on a trashed record; it writes the audit row with a full snapshot first and aborts if that fails. `POST /api/{booking|quote}/[id]/restore` brings it back. Status change on a trashed record returns 409.
+- **Rule: every new Booking or Quote query must add `deletedAt: null`** (or `{ $ne: null }` for Trash). Old docs have no field; `{ deletedAt: null }` matches them too. Build filters explicitly: an `undefined` value matches nothing.
+- `ActivityLogModel` is append-only (no update or delete API). Actions: `booking|quote.delete|restore|purge`, `user.delete` (users stay hard-deleted, snapshot without password). Dashboard page `/dashboard/activity` (sidebar group SECURITY), read API `GET /api/activity?type=delete|restore|purge`.
+- Helpers in `src/lib/audit.js`. Client IP: nginx sets `X-Real-IP $remote_addr` for nyccleantinc.com (checked Dec 2026); fallback is the last `X-Forwarded-For` entry. Times shown or emailed use `formatNewYorkTime` (`src/utility/nyTime.js`), not `GetTime` (Asia/Dhaka).
+- Every booking/quote delete (Trash and forever) emails `process.env.EMAIL`. Mail failure never fails the delete.
+- New booking ids continue from the highest numeric `bookingId` ever stored, so a permanent delete can't cause a duplicate id.
+
 ## GTM: done
 
 `src/lib/gtm.js` plus the snippet in `src/app/layout.js`, using `NEXT_PUBLIC_GTM_ID`.
