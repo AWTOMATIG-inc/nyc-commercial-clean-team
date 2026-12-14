@@ -7,6 +7,9 @@ import QuoteStatusSelect from "@/components/dashboard/ui/QuoteStatusSelect";
 import DataTable from "@/components/dashboard/ui/DataTable";
 import Pagination from "@/components/dashboard/ui/Pagination";
 import QuoteDrawer from "@/components/dashboard/ui/QuoteDrawer";
+import ConfirmPurgeModal from "@/components/dashboard/ui/ConfirmPurgeModal";
+import { showUndoToast } from "@/components/dashboard/ui/undoToast";
+import { formatNewYorkTime } from "@/utility/nyTime";
 
 export default function QuotesManagementPage() {
   const [quotes, setQuotes] = useState([]);
@@ -19,13 +22,18 @@ export default function QuotesManagementPage() {
   const [isRefresh, setIsRefresh] = useState(false);
   const [selectedQuote, setSelectedQuote] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [trashCount, setTrashCount] = useState(0);
+  const [purgeTarget, setPurgeTarget] = useState(null);
+  const isTrashView = statusVal === "trash";
   const limit = 10;
 
   const fetchQuotes = async (currentPage, currentStatusVal) => {
     try {
-      const res = await fetch(
-        `/api/quote?page=${currentPage}&limit=${limit}&status=${currentStatusVal}`
-      );
+      const url =
+        currentStatusVal === "trash"
+          ? `/api/quote?page=${currentPage}&limit=${limit}&deleted=true`
+          : `/api/quote?page=${currentPage}&limit=${limit}&status=${currentStatusVal}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch quotes");
       const result = await res.json();
       if (result.success) {
@@ -39,21 +47,65 @@ export default function QuotesManagementPage() {
     }
   };
 
+  const fetchTrashCount = async () => {
+    try {
+      const res = await fetch("/api/quote?deleted=true&limit=1");
+      if (!res.ok) return;
+      const result = await res.json();
+      setTrashCount(result.pagination?.total || 0);
+    } catch (err) {
+      console.error("Error loading Trash count:", err);
+    }
+  };
+
+  // Move to Trash
   const handleDelete = async (id, e) => {
     if (e) e.stopPropagation();
-    const userConfirmed = confirm("Are you sure you want to delete this quote request?");
+    const userConfirmed = confirm("Move this quote request to Trash? You can restore it later.");
     if (!userConfirmed) return;
 
     try {
       const response = await fetch(`/api/quote/${id}`, {
         method: "DELETE",
       });
-      if (!response.ok) throw new Error("Failed to delete quote");
+      if (!response.ok) throw new Error("Failed to move quote to Trash");
 
-      setIsRefresh(!isRefresh);
-      toast.success("Quote request deleted successfully!");
+      setIsRefresh((r) => !r);
+      showUndoToast("Quote moved to Trash", () => handleRestore(id));
     } catch (error) {
       toast.error(error.message);
+    }
+  };
+
+  // Restore from Trash
+  const handleRestore = async (id) => {
+    try {
+      const res = await fetch(`/api/quote/${id}/restore`, { method: "POST" });
+      if (!res.ok) throw new Error("Failed to restore quote");
+      setIsRefresh((r) => !r);
+      toast.success("Quote restored");
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  // Delete forever (Trash only, after typing DELETE)
+  const handlePurge = async () => {
+    const id = purgeTarget?._id;
+    if (!id) return;
+    try {
+      const res = await fetch(`/api/quote/${id}?permanent=true`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete quote forever");
+      if (selectedQuote?._id === id) setIsDrawerOpen(false);
+      setPurgeTarget(null);
+      // Step back a page if this was the last row on it.
+      if (quotes.length === 1 && page > 1) setPage(page - 1);
+      setIsRefresh((r) => !r);
+      toast.success("Quote deleted forever");
+    } catch (err) {
+      toast.error(err.message);
     }
   };
 
@@ -87,6 +139,7 @@ export default function QuotesManagementPage() {
   useEffect(() => {
     startTransition(() => {
       fetchQuotes(page, statusVal);
+      fetchTrashCount();
     });
   }, [page, statusVal, isRefresh]);
 
@@ -156,18 +209,52 @@ export default function QuotesManagementPage() {
         </span>
       ),
     },
-    {
-      header: "Status",
-      cell: (row) => (
-        <QuoteStatusSelect
-          value={row.status || "pending"}
-          onChange={(s) => handleStatusChange(row._id, s)}
-        />
-      ),
-    },
+    isTrashView
+      ? {
+          header: "Deleted",
+          cell: (row) => (
+            <div className="text-xs">
+              <p className="font-semibold text-slate-700">
+                {row.deletedBy?.name || "Unknown"}
+              </p>
+              <p className="text-slate-500">
+                {row.deletedAt ? formatNewYorkTime(row.deletedAt) : ""}
+              </p>
+            </div>
+          ),
+        }
+      : {
+          header: "Status",
+          cell: (row) => (
+            <QuoteStatusSelect
+              value={row.status || "pending"}
+              onChange={(s) => handleStatusChange(row._id, s)}
+            />
+          ),
+        },
     {
       header: "Actions",
-      cell: (row) => (
+      cell: (row) =>
+        isTrashView ? (
+          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => handleRestore(row._id)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-all cursor-pointer"
+              title="Restore Quote"
+            >
+              <Icon icon="lucide:rotate-ccw" className="w-3.5 h-3.5" />
+              <span>Restore</span>
+            </button>
+            <button
+              onClick={() => setPurgeTarget(row)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+              title="Delete Forever"
+            >
+              <Icon icon="lucide:trash-2" className="w-3.5 h-3.5" />
+              <span>Delete forever</span>
+            </button>
+          </div>
+        ) : (
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           <button
             onClick={() => {
@@ -182,12 +269,12 @@ export default function QuotesManagementPage() {
           <button
             onClick={(e) => handleDelete(row._id, e)}
             className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-            title="Delete Quote Request"
+            title="Move to Trash"
           >
             <Icon icon="lucide:trash-2" className="w-4 h-4" />
           </button>
         </div>
-      ),
+        ),
     },
   ];
 
@@ -212,6 +299,7 @@ export default function QuotesManagementPage() {
           { key: "pending", label: "Pending Review" },
           { key: "reviewed", label: "Reviewed" },
           { key: "approved", label: "Approved" },
+          { key: "trash", label: "Trash", count: trashCount, icon: "lucide:trash-2" },
         ].map((tab) => {
           const isActive = statusVal === tab.key;
           return (
@@ -221,13 +309,23 @@ export default function QuotesManagementPage() {
                 setStatusVal(tab.key);
                 setPage(1);
               }}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shrink-0 border ${
                 isActive
                   ? "bg-[#1d2f64] text-white border-[#1d2f64] shadow-xs"
                   : "bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
-              {tab.label}
+              {tab.icon && <Icon icon={tab.icon} className="w-3.5 h-3.5" />}
+              <span>{tab.label}</span>
+              {tab.count !== undefined && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] ${
+                    isActive ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              )}
             </button>
           );
         })}
@@ -255,7 +353,7 @@ export default function QuotesManagementPage() {
         columns={columns}
         data={filteredQuotes}
         isLoading={isPending}
-        emptyMessage="No quote requests found"
+        emptyMessage={isTrashView ? "Trash is empty" : "No quote requests found"}
         onRowClick={(row) => {
           setSelectedQuote(row);
           setIsDrawerOpen(true);
@@ -276,8 +374,15 @@ export default function QuotesManagementPage() {
         quote={selectedQuote}
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
-        onDelete={(id) => handleDelete(id)}
-        onStatusChange={handleStatusChange}
+        onDelete={isTrashView ? undefined : (id) => handleDelete(id)}
+        onStatusChange={isTrashView ? undefined : handleStatusChange}
+      />
+
+      <ConfirmPurgeModal
+        isOpen={!!purgeTarget}
+        label={purgeTarget ? `Quote from ${purgeTarget.fullName || purgeTarget.email}` : ""}
+        onCancel={() => setPurgeTarget(null)}
+        onConfirm={handlePurge}
       />
     </div>
   );

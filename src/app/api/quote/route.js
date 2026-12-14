@@ -50,22 +50,26 @@ export async function GET(request) {
   const page = Number(query?.page) || 1;
   const limit = Number(query?.limit) || 10;
   const skip = (page - 1) * limit;
-  let searchQuery = {};
-  if (query) {
-    if (query.status && query.status !== "all") {
-      // Older quotes have no status field; they count as pending.
-      searchQuery =
-        query.status === "pending"
-          ? { $or: [{ status: "pending" }, { status: { $exists: false } }] }
-          : { status: query.status };
-    }
+  const showTrash = query.deleted === "true";
+  // Live quotes by default, only trashed ones with ?deleted=true.
+  const conditions = [
+    showTrash ? { deletedAt: { $ne: null } } : { deletedAt: null },
+  ];
+  if (query.status && query.status !== "all") {
+    // Older quotes have no status field; they count as pending.
+    conditions.push(
+      query.status === "pending"
+        ? { $or: [{ status: "pending" }, { status: { $exists: false } }] }
+        : { status: query.status },
+    );
   }
+  const searchQuery = { $and: conditions };
   try {
     await db_connect();
     const quotes = await QuoteModel.find(searchQuery)
       .skip(skip)
       .limit(limit)
-      .sort({ createdAt: -1 });
+      .sort(showTrash ? { deletedAt: -1 } : { createdAt: -1 });
 
     const total = await QuoteModel.countDocuments(searchQuery);
     const quoteData = {

@@ -9,10 +9,11 @@ import { NextResponse } from "next/server";
 export async function GET(request) {
   try {
     await db_connect();
+    // Trashed bookings and quotes (deletedAt set) are left out of every count.
 
     // 1. Total counts from Database
-    const totalBookings = await BookingModel.countDocuments();
-    const pendingQuotes = await QuoteModel.countDocuments();
+    const totalBookings = await BookingModel.countDocuments({ deletedAt: null });
+    const pendingQuotes = await QuoteModel.countDocuments({ deletedAt: null });
     const publishedArticles = await BlogModel.countDocuments();
 
     // 2. Calculate Customer Satisfaction from Feedback ratings
@@ -27,7 +28,7 @@ export async function GET(request) {
 
     // 3. Compute Monthly Booking Trends (Jan - Dec)
     const currentYear = new Date().getFullYear();
-    const allBookings = await BookingModel.find().select("createdAt facilityType").lean();
+    const allBookings = await BookingModel.find({ deletedAt: null }).select("createdAt facilityType").lean();
 
     const monthlyOffice = Array(12).fill(0);
     const monthlyIndustrial = Array(12).fill(0);
@@ -45,11 +46,11 @@ export async function GET(request) {
     });
 
     // 4. Gather Recent Activity from DB collections
-    const recentBookings = await BookingModel.find()
+    const recentBookings = await BookingModel.find({ deletedAt: null })
       .sort({ createdAt: -1 })
       .limit(3)
       .lean();
-    const recentQuotes = await QuoteModel.find()
+    const recentQuotes = await QuoteModel.find({ deletedAt: null })
       .sort({ createdAt: -1 })
       .limit(3)
       .lean();

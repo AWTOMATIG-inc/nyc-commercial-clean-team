@@ -146,7 +146,7 @@ export default function QuoteDrawer({
               className="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 font-semibold text-xs transition-all cursor-pointer flex items-center gap-1.5"
             >
               <Icon icon="lucide:trash-2" className="w-4 h-4" />
-              <span>Delete Quote</span>
+              <span>Move to Trash</span>
             </button>
           )}
           <a

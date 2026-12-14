@@ -31,7 +31,7 @@ export default function Quotes() {
   };
 
    const handleDelete = async (id) => {
-    const userConfirmed = confirm("Are you sure you want to delete this item?");
+    const userConfirmed = confirm("Move this quote request to Trash? You can restore it later from Quote Requests.");
     if (!userConfirmed) return;
 
     try {
@@ -42,7 +42,7 @@ export default function Quotes() {
         throw new Error("Network response was not ok");
       }
       setIsRefresh(!isRefresh);
-      toast.success("Quote deleted successfully!");
+      toast.success("Quote moved to Trash");
     } catch (error) {
       toast.error(error.message);
       console.error("There was a problem with the delete operation:", error);
