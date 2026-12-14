@@ -72,7 +72,7 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 
 - The client's Atlas project was deleted by mistake; no backups (M0). New M0 cluster `cluster0.skhycyc`, org `awtomatig`, project `nyc-clean-production`, db `nyc`, user `nycclean`, network access only the VPS. VPS `.env` updated; old one in `~/env-backup-2026-12-14`.
 - Restored: 74 landing pages, 38 Google reviews, 9 of 72 blog posts, one admin. Recovery kit and server backup: `C:\Users\user\Desktop\nyc-recovery\` (not in git).
-- Open: 63 blog posts (client asked for the copy; restore with `restore-kit/restore-blogs.mjs` when it arrives, else redirect to `/blogs`), bookings (partial rebuild from admin emails possible), quotes, subscribers, other admins, MongoDB support ticket, rotate the `nycclean` password (reused and shared in chat), move to a tier with backups.
+- Open: 63 blog posts (client asked for the copy; restore with `restore-kit/restore-blogs.mjs` when it arrives, else redirect to `/blogs`), MongoDB support ticket, re-promote other admins when they register. Closed: `nycclean` password rotated; bookings and quotes are kept in the client's email, no rebuild needed; staying on free M0 by choice, so the nightly `mongodump` cron on the VPS is the only backup.
 - **Local testing uses a local MongoDB in Docker, never Atlas.** `.env.local` with `DATABASE_URL=mongodb://127.0.0.1:27017/nyc-test`.
 
 ## GTM: done
