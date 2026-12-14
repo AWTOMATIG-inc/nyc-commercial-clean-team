@@ -58,9 +58,10 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - Pagination total now respects the active tab filter.
 - Not browser-tested before push (commit 141bbd5). Verify on the live page.
 
-## Trash and Activity Log (Dec 2026): committed (782c252..ae2afc7), tested locally 14 Dec 2026, not pushed
+## Trash and Activity Log (Dec 2026): live, pushed 14 Dec 2026 (171aa11), smoke-tested on production
 
-- Local test on Docker MongoDB passed: API (401s, 409s, trash/restore/purge, legacy docs without `deletedAt`, stats, id continuity, user delete snapshot without password) and UI (Trash tabs, Undo toast, type-DELETE modal, Activity Log, View copy). Not verifiable locally: alert email delivery (dummy Gmail creds). Still to do after push: production smoke test with a clearly named test booking.
+- Local test on Docker MongoDB passed: API (401s, 409s, trash/restore/purge, legacy docs without `deletedAt`, stats, id continuity, user delete snapshot without password) and UI (Trash tabs, Undo toast, type-DELETE modal, Activity Log, View copy). Not verifiable locally: alert email delivery (dummy Gmail creds). Production smoke test passed 14 Dec 2026: trash, restore, status change, trash, delete forever, all 4 Activity Log rows with admin, New York time and real client IP.
+- Email facts (checked 14 Dec 2026): Gmail login for `admin@nyccleantinc.com` works from the VPS, and the status-change email reached an outside inbox. Booking and delete alerts go from `admin@nyccleantinc.com` to itself; we have no access to that inbox, so their arrival is unconfirmed (Gmail may file self-sent mail only under Sent). Customers get no email when they submit a booking (never built); they only get one on a status change.
 - Known, out of scope: booking POST and status PUT return 500 when Gmail fails even though the save worked (`await transporter.sendMail` not in try/catch). `npm run lint` fails on 20 older errors (none from these commits); build passes.
 
 - Client reported "bookings get deleted automatically". Nothing deletes on its own; every loss was a manual admin DELETE, untraceable, and Atlas free tier has no backups. Fix: deletes are reversible, logged and emailed.
