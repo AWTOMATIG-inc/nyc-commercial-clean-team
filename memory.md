@@ -58,7 +58,10 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - Pagination total now respects the active tab filter.
 - Not browser-tested before push (commit 141bbd5). Verify on the live page.
 
-## Trash and Activity Log (Dec 2026): committed (782c252..ae2afc7), not pushed, not tested against a DB
+## Trash and Activity Log (Dec 2026): committed (782c252..ae2afc7), tested locally 14 Dec 2026, not pushed
+
+- Local test on Docker MongoDB passed: API (401s, 409s, trash/restore/purge, legacy docs without `deletedAt`, stats, id continuity, user delete snapshot without password) and UI (Trash tabs, Undo toast, type-DELETE modal, Activity Log, View copy). Not verifiable locally: alert email delivery (dummy Gmail creds). Still to do after push: production smoke test with a clearly named test booking.
+- Known, out of scope: booking POST and status PUT return 500 when Gmail fails even though the save worked (`await transporter.sendMail` not in try/catch). `npm run lint` fails on 20 older errors (none from these commits); build passes.
 
 - Client reported "bookings get deleted automatically". Nothing deletes on its own; every loss was a manual admin DELETE, untraceable, and Atlas free tier has no backups. Fix: deletes are reversible, logged and emailed.
 - Bookings and Quotes have `deletedAt` (null = live) and `deletedBy {id,name,email}`. `DELETE /api/{booking|quote}/[id]` moves to Trash. `?permanent=true` only works on a trashed record; it writes the audit row with a full snapshot first and aborts if that fails. `POST /api/{booking|quote}/[id]/restore` brings it back. Status change on a trashed record returns 409.
@@ -73,7 +76,8 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - The client's Atlas project was deleted by mistake; no backups (M0). New M0 cluster `cluster0.skhycyc`, org `awtomatig`, project `nyc-clean-production`, db `nyc`, user `nycclean`, network access only the VPS. VPS `.env` updated; old one in `~/env-backup-2026-12-14`.
 - Restored: 74 landing pages, 38 Google reviews, 9 of 72 blog posts, one admin. Recovery kit and server backup: `C:\Users\user\Desktop\nyc-recovery\` (not in git).
 - Open: 63 blog posts (client asked for the copy; restore with `restore-kit/restore-blogs.mjs` when it arrives, else redirect to `/blogs`), MongoDB support ticket, re-promote other admins when they register. Closed: `nycclean` password rotated; bookings and quotes are kept in the client's email, no rebuild needed; staying on free M0 by choice, so the nightly `mongodump` cron on the VPS is the only backup.
-- **Local testing uses a local MongoDB in Docker, never Atlas.** `.env.local` with `DATABASE_URL=mongodb://127.0.0.1:27017/nyc-test`.
+- **Local testing uses a local MongoDB in Docker, never Atlas.** Container `nyc-test-mongo` (`mongo:7`, bound to 127.0.0.1:27017; `docker start nyc-test-mongo`). `.env.local` with `DATABASE_URL=mongodb://127.0.0.1:27017/nyc-test` must override EVERY key in `.env` with a dummy value (Next merges both files). `JWT_TOKEN_EXPIRED` is seconds (86400), not `7d`.
+- **Nightly DB backup (set up 14 Dec 2026):** VPS crontab `45 3 * * *` (UTC) runs `~/backup-nyc.sh`: `~/bin/mongodump` (Database Tools 100.20.1, no sudo) reads `DATABASE_URL` from the app `.env`, writes `~/backups/nyc-db/nyc-db-YYYY-MM-DD.gz` (mode 600), keeps 14 days, log `~/backups/nyc-db.log`. First dump 108 KB, all 10 collections. Restore: `~/bin/mongorestore --uri "<DATABASE_URL>" --gzip --archive=<file>` (ask first). Backups live on the same VPS only; an off-server copy is still open.
 
 ## GTM: done
 
