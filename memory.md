@@ -58,7 +58,7 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - Pagination total now respects the active tab filter.
 - Not browser-tested before push (commit 141bbd5). Verify on the live page.
 
-## Trash and Activity Log (Dec 2026): done, not pushed at time of writing
+## Trash and Activity Log (Dec 2026): committed (782c252..ae2afc7), not pushed, not tested against a DB
 
 - Client reported "bookings get deleted automatically". Nothing deletes on its own; every loss was a manual admin DELETE, untraceable, and Atlas free tier has no backups. Fix: deletes are reversible, logged and emailed.
 - Bookings and Quotes have `deletedAt` (null = live) and `deletedBy {id,name,email}`. `DELETE /api/{booking|quote}/[id]` moves to Trash. `?permanent=true` only works on a trashed record; it writes the audit row with a full snapshot first and aborts if that fails. `POST /api/{booking|quote}/[id]/restore` brings it back. Status change on a trashed record returns 409.
@@ -67,6 +67,13 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - Helpers in `src/lib/audit.js`. Client IP: nginx sets `X-Real-IP $remote_addr` for nyccleantinc.com (checked Dec 2026); fallback is the last `X-Forwarded-For` entry. Times shown or emailed use `formatNewYorkTime` (`src/utility/nyTime.js`), not `GetTime` (Asia/Dhaka).
 - Every booking/quote delete (Trash and forever) emails `process.env.EMAIL`. Mail failure never fails the delete.
 - New booking ids continue from the highest numeric `bookingId` ever stored, so a permanent delete can't cause a duplicate id.
+
+## Production DB lost and rebuilt (14 Dec 2026)
+
+- The client's Atlas project was deleted by mistake; no backups (M0). New M0 cluster `cluster0.skhycyc`, org `awtomatig`, project `nyc-clean-production`, db `nyc`, user `nycclean`, network access only the VPS. VPS `.env` updated; old one in `~/env-backup-2026-12-14`.
+- Restored: 74 landing pages, 38 Google reviews, 9 of 72 blog posts, one admin. Recovery kit and server backup: `C:\Users\user\Desktop\nyc-recovery\` (not in git).
+- Open: 63 blog posts (client asked for the copy; restore with `restore-kit/restore-blogs.mjs` when it arrives, else redirect to `/blogs`), bookings (partial rebuild from admin emails possible), quotes, subscribers, other admins, MongoDB support ticket, rotate the `nycclean` password (reused and shared in chat), move to a tier with backups.
+- **Local testing uses a local MongoDB in Docker, never Atlas.** `.env.local` with `DATABASE_URL=mongodb://127.0.0.1:27017/nyc-test`.
 
 ## GTM: done
 
