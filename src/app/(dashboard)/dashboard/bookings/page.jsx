@@ -9,6 +9,13 @@ import StatusBadge from "@/components/dashboard/ui/StatusBadge";
 import DataTable from "@/components/dashboard/ui/DataTable";
 import Pagination from "@/components/dashboard/ui/Pagination";
 import BookingDrawer from "@/components/dashboard/ui/BookingDrawer";
+import ConfirmPurgeModal from "@/components/dashboard/ui/ConfirmPurgeModal";
+import { showUndoToast } from "@/components/dashboard/ui/undoToast";
+import { formatNewYorkTime } from "@/utility/nyTime";
+
+const byNewest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
+const bookingName = (b) =>
+  `#${b.bookingId || b._id?.slice(-6).toUpperCase()} ${b.firstName || ""} ${b.lastName || ""}`.trim();
 
 function BookingsContent() {
   const searchParams = useSearchParams();
@@ -22,6 +29,9 @@ function BookingsContent() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [trashed, setTrashed] = useState([]);
+  const [purgeTarget, setPurgeTarget] = useState(null);
+  const isTrashView = statusFilter === "trash";
 
   const pageSize = 10;
 
@@ -46,8 +56,21 @@ function BookingsContent() {
     }
   };
 
+  const fetchTrash = async () => {
+    try {
+      const res = await fetch("/api/booking?deleted=true&limit=100");
+      if (!res.ok) throw new Error("Failed to fetch Trash");
+      const data = await res.json();
+      setTrashed(data.data || []);
+    } catch (err) {
+      console.error("Error loading Trash:", err);
+      toast.error(err.message);
+    }
+  };
+
   useEffect(() => {
     fetchBookings();
+    fetchTrash();
   }, []);
 
   // Sync initial query param if present
@@ -69,18 +92,58 @@ function BookingsContent() {
     return counts;
   }, [bookings]);
 
-  // Handle Delete
+  // Move to Trash
   const handleDelete = async (id, e) => {
     if (e) e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this booking?")) return;
+    if (!confirm("Move this booking to Trash? You can restore it later.")) return;
 
     try {
       const res = await fetch(`/api/booking/${id}`, {
         method: "DELETE",
       });
-      if (!res.ok) throw new Error("Failed to delete booking");
+      if (!res.ok) throw new Error("Failed to move booking to Trash");
+      const removed = bookings.find((b) => b._id === id);
       setBookings((prev) => prev.filter((b) => b._id !== id));
-      toast.success("Booking deleted successfully!");
+      if (removed) {
+        setTrashed((prev) => [{ ...removed, deletedAt: new Date().toISOString() }, ...prev]);
+      }
+      if (selectedBooking?._id === id) setIsDrawerOpen(false);
+      showUndoToast("Booking moved to Trash", () => handleRestore(id));
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  // Restore from Trash
+  const handleRestore = async (id) => {
+    try {
+      const res = await fetch(`/api/booking/${id}/restore`, { method: "POST" });
+      if (!res.ok) throw new Error("Failed to restore booking");
+      const { data } = await res.json();
+      setTrashed((prev) => prev.filter((b) => b._id !== id));
+      setBookings((prev) =>
+        [data, ...prev.filter((b) => b._id !== id)].sort(byNewest)
+      );
+      if (selectedBooking?._id === id) setSelectedBooking(data);
+      toast.success("Booking restored");
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  // Delete forever (Trash only, after typing DELETE)
+  const handlePurge = async () => {
+    const id = purgeTarget?._id;
+    if (!id) return;
+    try {
+      const res = await fetch(`/api/booking/${id}?permanent=true`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete booking forever");
+      setTrashed((prev) => prev.filter((b) => b._id !== id));
+      if (selectedBooking?._id === id) setIsDrawerOpen(false);
+      setPurgeTarget(null);
+      toast.success("Booking deleted forever");
     } catch (err) {
       toast.error(err.message);
     }
@@ -110,7 +173,8 @@ function BookingsContent() {
 
   // Filtered & Paginated Bookings
   const filteredBookings = useMemo(() => {
-    return bookings.filter((b) => {
+    const source = isTrashView ? trashed : bookings;
+    return source.filter((b) => {
       // Search query check
       const query = searchQuery.toLowerCase().trim();
       const name = `${b.firstName || ""} ${b.lastName || ""}`.toLowerCase();
@@ -128,6 +192,7 @@ function BookingsContent() {
       const st = String(b.status || "").toLowerCase();
       const matchesStatus =
         statusFilter === "all" ||
+        statusFilter === "trash" ||
         (statusFilter === "cancelled" ? ["cancelled", "cencelled", "cenceled"].includes(st) : st === statusFilter);
 
       // Facility Type check
@@ -137,7 +202,7 @@ function BookingsContent() {
 
       return matchesSearch && matchesStatus && matchesType;
     });
-  }, [bookings, searchQuery, statusFilter, typeFilter]);
+  }, [bookings, trashed, isTrashView, searchQuery, statusFilter, typeFilter]);
 
   const totalPages = Math.ceil(filteredBookings.length / pageSize) || 1;
   const paginatedBookings = useMemo(() => {
@@ -219,13 +284,47 @@ function BookingsContent() {
         </span>
       ),
     },
-    {
-      header: "Status",
-      cell: (row) => <StatusBadge status={row.status} />,
-    },
+    isTrashView
+      ? {
+          header: "Deleted",
+          cell: (row) => (
+            <div className="text-xs">
+              <p className="font-semibold text-slate-700">
+                {row.deletedBy?.name || "Unknown"}
+              </p>
+              <p className="text-slate-500">
+                {row.deletedAt ? formatNewYorkTime(row.deletedAt) : ""}
+              </p>
+            </div>
+          ),
+        }
+      : {
+          header: "Status",
+          cell: (row) => <StatusBadge status={row.status} />,
+        },
     {
       header: "Actions",
-      cell: (row) => (
+      cell: (row) =>
+        isTrashView ? (
+          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => handleRestore(row._id)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-all cursor-pointer"
+              title="Restore Booking"
+            >
+              <Icon icon="lucide:rotate-ccw" className="w-3.5 h-3.5" />
+              <span>Restore</span>
+            </button>
+            <button
+              onClick={() => setPurgeTarget(row)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
+              title="Delete Forever"
+            >
+              <Icon icon="lucide:trash-2" className="w-3.5 h-3.5" />
+              <span>Delete forever</span>
+            </button>
+          </div>
+        ) : (
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           <button
             onClick={() => {
@@ -250,12 +349,12 @@ function BookingsContent() {
           <button
             onClick={(e) => handleDelete(row._id, e)}
             className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all cursor-pointer"
-            title="Delete Booking"
+            title="Move to Trash"
           >
             <Icon icon="lucide:trash-2" className="w-4 h-4" />
           </button>
         </div>
-      ),
+        ),
     },
   ];
 
@@ -299,6 +398,7 @@ function BookingsContent() {
           { key: "pending", label: "Pending", count: statusCounts.pending },
           { key: "confirmed", label: "Confirmed", count: statusCounts.confirmed },
           { key: "cancelled", label: "Cancelled", count: statusCounts.cancelled },
+          { key: "trash", label: "Trash", count: trashed.length, icon: "lucide:trash-2" },
         ].map((tab) => {
           const isActive = statusFilter === tab.key;
           return (
@@ -311,6 +411,7 @@ function BookingsContent() {
                   : "bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50 hover:text-slate-900"
               }`}
             >
+              {tab.icon && <Icon icon={tab.icon} className="w-3.5 h-3.5" />}
               <span>{tab.label}</span>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] ${
@@ -387,7 +488,7 @@ function BookingsContent() {
         columns={columns}
         data={paginatedBookings}
         isLoading={isLoading}
-        emptyMessage="No bookings matching selected criteria"
+        emptyMessage={isTrashView ? "Trash is empty" : "No bookings matching selected criteria"}
         onRowClick={(row) => {
           setSelectedBooking(row);
           setIsDrawerOpen(true);
@@ -409,6 +510,13 @@ function BookingsContent() {
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
         onStatusChange={handleStatusChange}
+      />
+
+      <ConfirmPurgeModal
+        isOpen={!!purgeTarget}
+        label={purgeTarget ? `Booking ${bookingName(purgeTarget)}` : ""}
+        onCancel={() => setPurgeTarget(null)}
+        onConfirm={handlePurge}
       />
     </div>
   );

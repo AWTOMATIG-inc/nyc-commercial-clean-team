@@ -161,7 +161,13 @@ export default function BookingDrawer({
           )}
         </div>
 
-        {/* Footer Quick Actions */}
+        {/* Footer Quick Actions (none for a booking in the Trash) */}
+        {booking.deletedAt ? (
+          <div className="p-6 border-t border-slate-100 bg-slate-50/50 text-xs text-slate-500 flex items-center gap-2">
+            <Icon icon="lucide:trash-2" className="w-4 h-4" />
+            <span>This booking is in the Trash. Restore it to change its status.</span>
+          </div>
+        ) : (
         <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
           <button
             onClick={() => onStatusChange && onStatusChange(booking._id, "cancelled")}
@@ -176,6 +182,7 @@ export default function BookingDrawer({
             Confirm Booking
           </button>
         </div>
+        )}
       </div>
     </div>
   );

@@ -53,6 +53,29 @@ const serializedNumber = (number) => {
   }
   return newNum;
 };
+// Highest numeric bookingId so far, trashed bookings included, so a permanent
+// delete can never free up an id for reuse.
+const highestBookingNumber = async () => {
+  const [row] = await BookingModel.aggregate([
+    {
+      $group: {
+        _id: null,
+        max: {
+          $max: {
+            $convert: {
+              input: "$bookingId",
+              to: "int",
+              onError: 0,
+              onNull: 0,
+            },
+          },
+        },
+      },
+    },
+  ]);
+  return row?.max || 0;
+};
+
 export async function POST(request) {
   const formData = await request.formData();
   const rawFormData = Object.fromEntries(formData);
@@ -71,11 +94,10 @@ export async function POST(request) {
   const notes = escapeHtml(bookingFormData.notes);
   try {
     await db_connect();
-    const total = await BookingModel.countDocuments();
     const bookingData = await BookingModel.create({
       ...bookingFormData,
       services,
-      bookingId:serializedNumber(total + 1),
+      bookingId: serializedNumber((await highestBookingNumber()) + 1),
     });
     if (!bookingData) {
       return NextResponse.json(
@@ -133,20 +155,22 @@ export async function GET(request) {
   const page = Number(query?.page) || 1;
   const limit = Number(query?.limit) || 10;
   const skip = (page - 1) * limit;
-  let searchQuery = {};
-  if (query) {
-    if (query.status && query.status !== "all") {
-      searchQuery.status = query.status;
-    }
+  const showTrash = query.deleted === "true";
+  // Live list by default, only trashed bookings with ?deleted=true.
+  const searchQuery = showTrash
+    ? { deletedAt: { $ne: null } }
+    : { deletedAt: null };
+  if (query.status && query.status !== "all") {
+    searchQuery.status = query.status;
   }
   try {
     await db_connect();
     const bookings = await BookingModel.find(searchQuery)
       .skip(skip)
       .limit(limit)
-      .sort({ createdAt: -1 });
+      .sort(showTrash ? { deletedAt: -1 } : { createdAt: -1 });
 
-    const total = await BookingModel.countDocuments();
+    const total = await BookingModel.countDocuments(searchQuery);
     const bookingData = {
       success: true,
       data: bookings,

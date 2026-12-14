@@ -2,6 +2,7 @@ import { ActivityLogModel } from "@/database/models/activityLogModel";
 import { verifyToken } from "@/lib/jwt";
 import { escapeHtml } from "@/lib/sanitize";
 import { transporter } from "@/lib/transporter";
+import { formatNewYorkTime } from "@/utility/nyTime";
 
 // The admin making the request, from the login cookie. JWT carries id, name, email.
 export async function getAdmin(request) {
@@ -33,17 +34,9 @@ export function getClientIp(request) {
   return "unknown";
 }
 
-export function formatNewYorkTime(date = new Date()) {
-  return new Date(date).toLocaleString("en-US", {
-    timeZone: "America/New_York",
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
-}
+// A Mongo ObjectId as a 24-char hex string. Anything else is treated as not found.
+export const isValidId = (id) =>
+  typeof id === "string" && /^[a-f0-9]{24}$/i.test(id);
 
 // Writes one audit row. Throws if the write fails, so callers that must not
 // proceed without a record (permanent delete) can abort.
