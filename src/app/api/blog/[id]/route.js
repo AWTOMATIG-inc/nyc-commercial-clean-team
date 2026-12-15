@@ -3,7 +3,6 @@ import { BlogModel } from "@/database/models/blogModel";
 import { UserModel } from "@/database/models/userModel";
 import { deleteFile } from "@/lib/deleteFile";
 import { fileuploader, UPLOAD_ERROR } from "@/lib/fileuploader";
-import { makeSlug } from "@/utility/makeSlug";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 export async function GET(request, context) {
@@ -83,8 +82,7 @@ export async function PUT(request, context) {
   }
   let blogData;
   try {
-    const slug = makeSlug(title);
-    const isExistSlug = await BlogModel.find({ slug });
+    // The slug is left out on purpose: an edit must never change a live URL.
     if (image) {
       const filename = await fileuploader(image, "blog");
       if (!filename) {
@@ -92,7 +90,6 @@ export async function PUT(request, context) {
       }
       blogData = {
         title,
-        slug: isExistSlug.length > 0 ? slug + "-" + isExistSlug.length : slug,
         content,
         shortDescription,
         image: filename,
@@ -100,7 +97,6 @@ export async function PUT(request, context) {
     } else {
       blogData = {
         title,
-        slug: isExistSlug.length > 0 ? slug + "-" + isExistSlug.length : slug,
         content,
         shortDescription,
         image: existingImage,
