@@ -10,3 +10,12 @@
 .ql-tooltip.ql-editing {
   left: 0px !important;
 }
+
+/* globals.css draws list markers for the public blog page. Quill draws its own,
+   so switch the site's ones off in the editor or items show as "• 1.". */
+.ql-container .ql-editor li {
+  display: block;
+}
+.ql-container .ql-editor li::before {
+  content: none;
+}
