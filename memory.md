@@ -39,8 +39,8 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - `scripts/import-google-reviews.mjs <json> [--commit]` replaces ALL existing reviews. Dry run by default. Run it on the VPS, not on a dev machine: photos go to local `uploads/` and `.env` points at production. It backs up the old reviews to `backups/` first.
 - `getFeedback(seed, limit)` in `src/utility/getFeedback.js`: no seed gives the newest 12 (homepage). A seed (the page slug) gives a stable sample, so each CMS page shows different reviews (9). About uses seed `about` (6).
 - Dates show as "Sep 2026" (`formatReviewDate`). The admin API `GET /api/feedback` returns every review (the 10 limit was removed).
-- Stat copy now reads "57 Google reviews, 4.9 stars". Update it by hand when the Google count changes. To refresh reviews later, scrape again and re-run the script.
-- The About page no longer has hard-coded reviews. "25+ years" is the confirmed wording. "500+ facilities" and "200+ happy customers" were confirmed true by the client.
+- Stat copy now reads "57 Google reviews, 4.9 stars". Update it by hand when the Google count changes, in `QuoteForm.jsx`, `ManagerReview.jsx` and the About page. To refresh reviews later, scrape again and re-run the script.
+- The About page no longer has hard-coded reviews. Do not use "25+ years" or any company-age claim: removed site-wide 15 Dec 2026 at the user's request (it hurt trust). "500+ facilities" and "200+ happy customers" were confirmed true by the client.
 - Long Island restroom supply page text was edited by hand in the dashboard. Do not overwrite it from `content-74-pages.md`.
 
 ## Chatbot (Jul 2026): done
