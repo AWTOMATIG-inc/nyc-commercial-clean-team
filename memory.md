@@ -82,6 +82,14 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - **Nightly DB backup (set up 14 Dec 2026):** VPS crontab `45 3 * * *` (UTC) runs `~/backup-nyc.sh`: `~/bin/mongodump` (Database Tools 100.20.1, no sudo) reads `DATABASE_URL` from the app `.env`, writes `~/backups/nyc-db/nyc-db-YYYY-MM-DD.gz` (mode 600), keeps 14 days, log `~/backups/nyc-db.log`. First dump 108 KB, all 10 collections. Restore: `~/bin/mongorestore --uri "<DATABASE_URL>" --gzip --archive=<file>` (ask first). Backups live on the same VPS only; an off-server copy is still open.
 - **Open items (kept by the user, 14 Dec 2026):** (1) customer confirmation email when a booking is submitted (today customers only get mail on a status change); (2) off-server copy of the nightly DB backups.
 
+## Live Tracking demo (Dec 2026): pushed to production 18 Dec 2026 at the user's request
+
+- Client wanted "live employee tracking" for a showcase, no brief. It is a **frontend-only demo with made-up data**; a real system comes after the scope is settled. No DB, no models, no API routes. Pages carry a "Simulated data" pill.
+- `/dashboard/tracking`: MapLibre (Carto positron) map, 6 crews cycling HQ → en route → on site → returning along hand-traced road waypoints, speed ×20, positions from the clock (no randomness). Crew list with search, status and borough filters, a crew drawer, and a count badge for people per crew.
+- `/dashboard/employees`: CRUD in localStorage only (`nyc-demo-employees-v1`), "Reset demo data" button. Marking people absent lowers the crew count on the map; a crew with nobody active shows as Off duty at HQ.
+- Files: `src/constant/tracking/demoData.js` (all fake data), `src/lib/tracking/simulation.js`, `src/hook/useDemoEmployees.js`, `src/components/dashboard/tracking/*`, `src/components/dashboard/employees/EmployeeModal.jsx`, 2 entries under OPERATIONS in `Sidebar.jsx`.
+- Phase 2 ideas for the client: dispatch a job from the map, day timeline replay, geofence alerts, real GPS from a phone app.
+
 ## GTM: done
 
 `src/lib/gtm.js` plus the snippet in `src/app/layout.js`, using `NEXT_PUBLIC_GTM_ID`.

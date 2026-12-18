@@ -31,6 +31,16 @@ const NAV_GROUPS = [
         href: "/dashboard/quotes",
         icon: "lucide:file-text",
       },
+      {
+        label: "Live Tracking",
+        href: "/dashboard/tracking",
+        icon: "lucide:map-pin",
+      },
+      {
+        label: "Employees",
+        href: "/dashboard/employees",
+        icon: "lucide:hard-hat",
+      },
     ],
   },
   {
