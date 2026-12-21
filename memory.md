@@ -23,6 +23,9 @@ Site: nyccleantinc.com. Next.js App Router + MongoDB, self-hosted on a VPS (PM2 
 
 Done: merged competing office/day porter/window pages, www → non-www, footer service-area links, cross-links on the 74 pages, 5 related posts per blog, shorter titles, one H1 per page, HSTS, `public/llms.txt`, LocalBusiness on homepage, NAP in footer, homepage and Blogs page slimmed (715 KB → 117 KB, 230 KB → 59 KB), more text on Contact and About.
 
+- **HSTS on www (VPS nginx, 18 Dec 2026, not in git):** the www → non-www 308 comes from `next.config.mjs` `redirects()` and never carried the `headers()` HSTS header (Semrush Notice). Fixed in the 443 block of `/etc/nginx/sites-available/nyccleantinc.com`, right after `server_name`: `proxy_hide_header Strict-Transport-Security;` and `add_header Strict-Transport-Security "max-age=31536000" always;` (hide stops a double header on the main domain). Checked live: both hosts send it once, `/api` still 401. Old config: `~/nyccleantinc.com.nginx.bak-2026-12-18` on the VPS. Re-add after any VPS rebuild or aw-deploy rerun.
+- **Blog title ≠ H1 (21 Dec 2026, af64a83):** Semrush "duplicate H1 and title" (51 posts). `src/utility/blogMetaTitle.js` adds " | nyccleantinc" if ≤70 chars, else " | NYC", else shortens; never returns the raw post title. Live check after deploy: 0 of 72 posts match the H1, none over 70.
+
 Open (code): FAQ/Service schema, LocalBusiness on contact page, better titles and links on industry pages (restaurant, retail).
 
 Open (not code): content writing, Google Business Profile, directory listings, backlinks (Authority Score 9).
