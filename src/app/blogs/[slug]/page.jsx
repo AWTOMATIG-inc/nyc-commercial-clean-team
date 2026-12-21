@@ -1,5 +1,6 @@
 import CommentForm from "@/components/blogs/CommentForm";
 import { getBlogBySlug, getBlogLinks } from "@/utility/getBlogs";
+import { blogMetaTitle } from "@/utility/blogMetaTitle";
 import { GetTime } from "@/utility/GetTime";
 import { timeAgo } from "@/utility/timeAgo";
 import { Icon } from "@iconify/react";
@@ -11,27 +12,12 @@ import "react-quill-new/dist/quill.snow.css";
 
 const getCachedBlog = cache(async (slug) => getBlogBySlug(slug));
 
-// Semrush flags titles over 70 chars; most blog titles are longer, so cut at a
-// word boundary and only add the brand suffix when it still fits.
-const SUFFIX = " | nyccleantinc";
-const metaTitle = (title) => {
-  if (title.length + SUFFIX.length <= 60) return title + SUFFIX;
-  if (title.length <= 60) return title;
-  const beforeColon = title.split(":")[0];
-  if (beforeColon.length <= 60) return beforeColon;
-  return title
-    .slice(0, 60)
-    .replace(/\s+\S*$/, "")
-    .replace(/(\s+(and|or|of|a|an|the|to|for|in|on|what|how|why|vs))+$/i, "")
-    .replace(/[\s,;-]+$/, "");
-};
-
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const blog = await getCachedBlog(slug);
   if (!blog) return {};
   return {
-    title: metaTitle(blog.title),
+    title: blogMetaTitle(blog.title),
     description: blog.shortDescription || blog.metaDescription,
     alternates: { canonical: `https://nyccleantinc.com/blogs/${slug}` },
   };
