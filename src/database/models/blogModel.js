@@ -34,7 +34,15 @@ const blogSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    
+    // Alt text for the featured image. Optional: older posts don't have it
+    // and the page falls back to the title.
+    imageAlt: {
+      type: String,
+      trim: true,
+      maxlength: 125,
+      default: "",
+    },
+
     comments: [{ type: mongoose.Schema.Types.ObjectId, ref: "Comment" }],
   },
   { timestamps: true },

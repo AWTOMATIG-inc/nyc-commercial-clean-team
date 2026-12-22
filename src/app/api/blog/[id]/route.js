@@ -66,7 +66,7 @@ export async function DELETE(request, context) {
 export async function PUT(request, context) {
   const { id } = await context.params;
   const formData = await request.formData();
-  const { image, title, content, shortDescription, existingImage } =
+  const { image, title, content, shortDescription, existingImage, imageAlt } =
     Object.fromEntries(formData);
 
   if (
@@ -101,6 +101,11 @@ export async function PUT(request, context) {
         shortDescription,
         image: existingImage,
       };
+    }
+    // Only touch imageAlt when the form sent it, so an older client can't
+    // wipe it.
+    if (formData.has("imageAlt")) {
+      blogData.imageAlt = String(imageAlt || "").trim().slice(0, 125);
     }
 
     await db_connect();

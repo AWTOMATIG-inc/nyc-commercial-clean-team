@@ -31,6 +31,7 @@ export default function BlogForm({ blog }) {
       title: blog?.title || "",
       content: blog?.content || "",
       shortDescription: blog?.shortDescription || "",
+      imageAlt: blog?.imageAlt || "",
       image: [],
     },
     resolver: yupResolver(blogYupSchema(isEdit)),
@@ -41,11 +42,14 @@ export default function BlogForm({ blog }) {
     name: "shortDescription",
   }) || "";
 
+  const imageAltField = useWatch({ control, name: "imageAlt" }) || "";
+
   const onSubmit = async (e) => {
     const formData = new FormData();
     formData.append("title", e.title);
     formData.append("content", e.content);
     formData.append("shortDescription", e.shortDescription);
+    formData.append("imageAlt", e.imageAlt || "");
     if (e.image && e.image.length > 0) {
       formData.append("image", e.image[0]);
     }
@@ -207,6 +211,40 @@ export default function BlogForm({ blog }) {
                 {errors.image.message}
               </p>
             )}
+          </div>
+
+          {/* Featured Image Alt Text */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="imageAlt"
+              className="text-xs font-bold text-slate-800 uppercase tracking-wider block"
+            >
+              Image Alt Text
+            </label>
+            <input
+              id="imageAlt"
+              type="text"
+              maxLength={125}
+              className={`w-full px-4 py-3 text-xs bg-white border ${
+                errors.imageAlt ? "border-rose-500 bg-rose-50/20" : "border-slate-300 hover:border-slate-400"
+              } rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d2f64]/15 focus:border-[#1d2f64] text-slate-900 placeholder:text-slate-400 font-medium transition-all shadow-2xs`}
+              placeholder="e.g., Cleaner disinfecting an office desk in Manhattan"
+              {...register("imageAlt")}
+            />
+            <div className="flex items-center justify-between mt-1">
+              {errors.imageAlt ? (
+                <p className="text-xs font-semibold text-rose-500 pl-0.5">
+                  {errors.imageAlt.message}
+                </p>
+              ) : (
+                <p className="text-[11px] text-slate-500 pl-0.5">
+                  Describe the image for Google and screen readers. Leave empty to use the title.
+                </p>
+              )}
+              <span className="text-[11px] font-mono text-slate-400">
+                {imageAltField.length} / 125
+              </span>
+            </div>
           </div>
 
           {/* Actions */}

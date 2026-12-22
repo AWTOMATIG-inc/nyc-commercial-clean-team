@@ -10,7 +10,7 @@ export default function BlogCard({ blog }) {
       <div className=" overflow-hidden rounded-xl">
         <Image
           src={`/api/uploads/blog/${blog.image}`}
-          alt={blog.title}
+          alt={blog.imageAlt || blog.title}
           width={500}
           height={395}
           className={`aspect-video w-full group-hover:scale-110 transition-all duration-300 h-66`}

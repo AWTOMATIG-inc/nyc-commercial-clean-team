@@ -37,11 +37,13 @@ export async function POST(request) {
       blog: blogId,
     });
 
-    await BlogModel.findByIdAndUpdate(blogId, {
-      $push: {
-        comments: comment._id,
-      },
-    });
+    // timestamps: false so a new comment doesn't change the post's
+    // "Last Updated" date.
+    await BlogModel.findByIdAndUpdate(
+      blogId,
+      { $push: { comments: comment._id } },
+      { timestamps: false },
+    );
 
     if (!comment) {
       return NextResponse.json(

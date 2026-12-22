@@ -28,6 +28,10 @@ export const blogYupSchema = (isEditMode) =>
         .required("Short description is required")
         .min(5, "Short description must be at least 5 character")
         .max(150, "Short description must be at most 150 characters"),
+      imageAlt: yup
+        .string()
+        .trim()
+        .max(125, "Alt text must be at most 125 characters"),
       image: yup
         .mixed()
         .test("required", "Image is required", (value) => {

@@ -1,4 +1,4 @@
-// Business time zone for anything shown or emailed. (GetTime uses Asia/Dhaka.)
+// Business time zone for anything shown or emailed. (GetTime is the date-only version.)
 export const formatNewYorkTime = (date = new Date()) =>
   new Date(date).toLocaleString("en-US", {
     timeZone: "America/New_York",

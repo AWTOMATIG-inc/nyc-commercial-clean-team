@@ -10,17 +10,82 @@ import Image from "next/image";
 import Link from "next/link";
 import "react-quill-new/dist/quill.snow.css";
 
+const SITE_URL = "https://nyccleantinc.com";
+const SITE_NAME = "New York Commercial Clean Team Inc.";
+
 const getCachedBlog = cache(async (slug) => getBlogBySlug(slug));
+
+const postUrl = (slug) => `${SITE_URL}/blogs/${slug}`;
+const imageUrl = (blog) => `${SITE_URL}/api/uploads/blog/${blog.image}`;
+const imageAlt = (blog) => blog.imageAlt || blog.title;
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const blog = await getCachedBlog(slug);
   if (!blog) return {};
+  const description = blog.shortDescription || blog.metaDescription;
   return {
     title: blogMetaTitle(blog.title),
-    description: blog.shortDescription || blog.metaDescription,
-    alternates: { canonical: `https://nyccleantinc.com/blogs/${slug}` },
+    description,
+    alternates: { canonical: postUrl(slug) },
+    openGraph: {
+      type: "article",
+      title: blog.title,
+      description,
+      url: postUrl(slug),
+      siteName: SITE_NAME,
+      locale: "en_US",
+      publishedTime: blog.createdAt,
+      modifiedTime: blog.updatedAt,
+      images: [{ url: imageUrl(blog), alt: imageAlt(blog) }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: blog.title,
+      description,
+      images: [imageUrl(blog)],
+    },
   };
+}
+
+// Article + breadcrumb structured data for Google. "<" is escaped so a title
+// from the DB can never close the script tag.
+function BlogJsonLd({ blog, slug }) {
+  const data = [
+    {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: blog.title,
+      description: blog.shortDescription,
+      image: [imageUrl(blog)],
+      datePublished: blog.createdAt,
+      dateModified: blog.updatedAt,
+      author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+      publisher: {
+        "@type": "Organization",
+        name: SITE_NAME,
+        logo: { "@type": "ImageObject", url: `${SITE_URL}/favicon.png` },
+      },
+      mainEntityOfPage: { "@type": "WebPage", "@id": postUrl(slug) },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Blogs", item: `${SITE_URL}/blogs` },
+        { "@type": "ListItem", position: 3, name: blog.title, item: postUrl(slug) },
+      ],
+    },
+  ];
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
+    />
+  );
 }
 export default async function BlogDetails({ params }) {
   const { slug } = await params;
@@ -32,12 +97,13 @@ export default async function BlogDetails({ params }) {
   const moreBlogs = blogLinks.filter((b) => b.slug !== slug).slice(0, 5);
   return (
     <main>
+      <BlogJsonLd blog={blog} slug={slug} />
       <section className="container my-8 sm:my-16">
         <div>
           <div className="relative">
             <Image
               src={`/api/uploads/blog/${blog.image}`}
-              alt="blog"
+              alt={imageAlt(blog)}
               width={1920}
               height={1080}
               className="aspect-video w-full rounded-xl"
@@ -48,6 +114,12 @@ export default async function BlogDetails({ params }) {
           </div>
           <div className="mt-8 sm:mt-16">
             <h1 className="heading-2 capitalize">{blog?.title}</h1>
+            <p className="mt-3 text-sm text-slate-600">
+              Published{" "}
+              <time dateTime={blog.createdAt}>{GetTime(blog.createdAt)}</time>
+              {" · "}Last Updated{" "}
+              <time dateTime={blog.updatedAt}>{GetTime(blog.updatedAt)}</time>
+            </p>
             <div
               className="mt-6 ql-editor body-text"
               dangerouslySetInnerHTML={{
@@ -58,6 +130,15 @@ export default async function BlogDetails({ params }) {
                   .replace(
                     /href="https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?[^"]*"/gi,
                     'href="/"',
+                  )
+                  // The dashboard editor adds target="_blank" to every link on
+                  // save. Links to our own pages should open in the same tab.
+                  .replace(
+                    /<a\s[^>]*href="(?:\/(?!\/)|https?:\/\/(?:www\.)?nyccleantinc\.com)[^"]*"[^>]*>/gi,
+                    (tag) =>
+                      tag
+                        .replace(/\s+target="_blank"/i, "")
+                        .replace(/\s+rel="noopener noreferrer"/i, ""),
                   )
                   .replace(/&nbsp;/g, " ")
                   .replace(/<p><\/p>/g, ""),

@@ -37,11 +37,13 @@ export async function DELETE(request, context) {
         { status: 500 },
       );
     }
-    await BlogModel.findByIdAndUpdate(comment.blog, {
-      $pull: {
-        comments: comment._id,
-      },
-    });
+    // timestamps: false so removing a comment doesn't change the post's
+    // "Last Updated" date.
+    await BlogModel.findByIdAndUpdate(
+      comment.blog,
+      { $pull: { comments: comment._id } },
+      { timestamps: false },
+    );
     const paths = ["/", "/blogs", "/blog/" + comment.blog];
     paths.forEach((p) => revalidatePath(p));
 

@@ -25,7 +25,7 @@ export async function POST(request) {
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const { image, title, content, shortDescription } =
+  const { image, title, content, shortDescription, imageAlt } =
     Object.fromEntries(formData);
   try {
     const slug = makeSlug(title);
@@ -45,6 +45,7 @@ export async function POST(request) {
       content,
       shortDescription,
       image: filename,
+      imageAlt: String(imageAlt || "").trim().slice(0, 125),
       author: user?.id,
     });
 
