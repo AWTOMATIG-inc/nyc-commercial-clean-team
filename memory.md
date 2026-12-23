@@ -27,7 +27,9 @@ Done: merged competing office/day porter/window pages, www → non-www, footer s
 - **Blog title ≠ H1 (21 Dec 2026, af64a83):** Semrush "duplicate H1 and title" (51 posts). `src/utility/blogMetaTitle.js` adds " | nyccleantinc" if ≤70 chars, else " | NYC", else shortens; never returns the raw post title. Live check after deploy: 0 of 72 posts match the H1, none over 70.
 - **Blog SEO, client request A3 (22 Dec 2026):** post pages have BlogPosting + BreadcrumbList JSON-LD, per-post og:/twitter: tags, "Published · Last Updated" line. Optional `imageAlt` on `BlogModel` (dashboard field; falls back to title). `GetTime` is now America/New_York (also booking emails, feedback dates). Comment add/remove uses `timestamps: false` so it doesn't bump `updatedAt`. The Quill editor adds `target="_blank"` to every link on save; the post page strips it from internal links at render time. FAQ schema waits on the client (editor per post?). Tested locally only; after deploy check a live post in Rich Results Test and an OG preview tool.
 
-Open (code): FAQ/Service schema, LocalBusiness on contact page, better titles and links on industry pages (restaurant, retail).
+- **FAQs on the 74 CMS pages (23 Dec 2026, built and tested locally, NOT committed, waiting on the boss's approval):** optional `faqs [{question, answer}]` on `PageModel` (no default, no migration). Rule in `src/utility/pageFaqs.js`: 0 or exactly 3 complete pairs (Q ≤60, A ≤300, user's choice, close to the homepage FAQ lengths), shared by the API, yup and the page. PUT/POST set `faqs` only when the key is sent. Dashboard `PageForm` has 3 fixed Q/A pairs. `src/components/quote/PageFAQs.jsx` renders after Professional Care, together with FAQPage JSON-LD, and only when there are 3 complete FAQs. The 222 FAQ texts are a separate task. Known, pre-existing: browser textareas send `\r\n`, so any dashboard save rewrites `contentBody` line endings (renders the same).
+
+Open (code): Service schema, LocalBusiness on contact page, better titles and links on industry pages (restaurant, retail).
 
 Open (not code): content writing, Google Business Profile, directory listings, backlinks (Authority Score 9).
 

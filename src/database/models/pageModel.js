@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { FAQ_ANSWER_MAX, FAQ_QUESTION_MAX } from "@/utility/pageFaqs";
 
 const pageSchema = new Schema(
   {
@@ -27,6 +28,17 @@ const pageSchema = new Schema(
     // Optional local-content section. Empty means the section is not rendered.
     contentTitle: { type: String, trim: true, maxlength: 70, default: "" },
     contentBody: { type: String, trim: true, maxlength: 2000, default: "" },
+    // Optional FAQ section: either empty or exactly 3 complete pairs (checked in
+    // the API with normalizeFaqs). Empty means no section and no FAQPage schema.
+    faqs: {
+      type: [
+        {
+          question: { type: String, trim: true, maxlength: FAQ_QUESTION_MAX },
+          answer: { type: String, trim: true, maxlength: FAQ_ANSWER_MAX },
+        },
+      ],
+      default: undefined,
+    },
     bannerImage: { type: String, required: [true, "Full name is required"] },
     stats: [
       {

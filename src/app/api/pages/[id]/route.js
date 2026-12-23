@@ -2,6 +2,7 @@ import { db_connect } from "@/database";
 import { ImageModel } from "@/database/models/imageModel";
 import { PageModel } from "@/database/models/pageModel";
 import { deleteFile } from "@/lib/deleteFile";
+import { normalizeFaqs } from "@/utility/pageFaqs";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -21,11 +22,20 @@ export async function PUT(request, context) {
     );
   }
 
+  // FAQs change only when the form sent them; otherwise the stored ones stay.
+  const { faqs: _rawFaqs, ...otherValues } = pageValues;
+  const update = { ...otherValues };
+  if ("faqs" in pageValues) {
+    const { faqs, error } = normalizeFaqs(pageValues.faqs);
+    if (error) return NextResponse.json({ error }, { status: 400 });
+    update.faqs = faqs;
+  }
+
   try {
     await db_connect();
     // const pageData=false
     const pageData = await PageModel.findByIdAndUpdate(id, {
-      ...pageValues,
+      ...update,
       features: JSON.parse(pageValues?.features),
       stats: JSON.parse(pageValues?.stats),
       facilities: JSON.parse(pageValues?.facilities),

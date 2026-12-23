@@ -1,4 +1,5 @@
 import * as yup from "yup";
+import { normalizeFaqs } from "@/utility/pageFaqs";
 export const pageYupSchema = () =>
   yup
     .object({
@@ -15,5 +16,12 @@ export const pageYupSchema = () =>
       contentBody: yup
         .string()
         .max(2000, "Body must be 2000 characters or fewer"),
+      // Same rule as the API: all 3 FAQs filled in, or all empty.
+      faqs: yup
+        .array()
+        .test("faqs-complete", function (value) {
+          const { error } = normalizeFaqs(value || []);
+          return error ? this.createError({ message: error }) : true;
+        }),
     })
     .required();

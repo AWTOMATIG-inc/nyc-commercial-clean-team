@@ -12,6 +12,12 @@ import { v4 as uuidv4 } from "uuid";
 import InputBox from "@/components/InputBox";
 import SelectBox from "@/components/SelectBox";
 import { pageYupSchema } from "@/yup/pageYupSchema";
+import {
+  FAQ_ANSWER_MAX,
+  FAQ_COUNT,
+  FAQ_QUESTION_MAX,
+  normalizeFaqs,
+} from "@/utility/pageFaqs";
 
 const defaultStats = [
   { id: "10001", title: "PROJECTS COMPLETED", number: "200", suffix: "+" },
@@ -61,12 +67,17 @@ export default function PageForm({ pagesData, pageNames }) {
       shortDescription: pagesData?.shortDescription || "",
       contentTitle: pagesData?.contentTitle || "",
       contentBody: pagesData?.contentBody || "",
+      faqs: Array.from({ length: FAQ_COUNT }, (_, i) => ({
+        question: pagesData?.faqs?.[i]?.question || "",
+        answer: pagesData?.faqs?.[i]?.answer || "",
+      })),
     },
     resolver: yupResolver(pageYupSchema()),
   });
 
   const contentTitleLength = (watch("contentTitle") || "").length;
   const contentBodyLength = (watch("contentBody") || "").length;
+  const faqValues = watch("faqs") || [];
 
   const onSubmit = async (e) => {
     const formData = new FormData();
@@ -77,6 +88,8 @@ export default function PageForm({ pagesData, pageNames }) {
     // Always append, even when empty, so clearing the section saves.
     formData.append("contentTitle", e.contentTitle ?? "");
     formData.append("contentBody", e.contentBody ?? "");
+    // Always sent: [] (all empty) clears the FAQ section, otherwise 3 pairs.
+    formData.append("faqs", JSON.stringify(normalizeFaqs(e.faqs || []).faqs || []));
 
     if (comparedList.length === 0)
       return toast.error("Compare list is required");
@@ -342,6 +355,62 @@ export default function PageForm({ pagesData, pageNames }) {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Section: FAQs (optional) */}
+          <div className="space-y-4 pt-4 border-t border-slate-100">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2 flex items-center gap-2">
+              <Icon icon="lucide:help-circle" className="w-4 h-4 text-[#1d2f64]" />
+              <span>FAQ Section (optional, {FAQ_COUNT} questions)</span>
+            </h3>
+            <p className="text-xs text-slate-500">
+              Fill in all {FAQ_COUNT} questions and answers, or leave all empty to
+              hide the FAQ section on this page.
+            </p>
+
+            <div className="space-y-5">
+              {Array.from({ length: FAQ_COUNT }, (_, i) => (
+                <div
+                  key={i}
+                  className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
+                >
+                  <div>
+                    <InputBox
+                      id={`faq-${i}-question`}
+                      label={`Question ${i + 1}`}
+                      maxLength={FAQ_QUESTION_MAX}
+                      {...register(`faqs.${i}.question`)}
+                    />
+                    <p className="text-xs text-slate-500 mt-1 text-right">
+                      {(faqValues[i]?.question || "").length}/{FAQ_QUESTION_MAX}
+                    </p>
+                  </div>
+                  <div className="flex flex-col space-y-1.5 w-full">
+                    <label
+                      htmlFor={`faq-${i}-answer`}
+                      className="text-xs font-bold text-slate-800 uppercase tracking-wider block"
+                    >
+                      Answer {i + 1}
+                    </label>
+                    <textarea
+                      id={`faq-${i}-answer`}
+                      rows={3}
+                      maxLength={FAQ_ANSWER_MAX}
+                      className="w-full px-4 py-3 text-xs bg-white border border-slate-300 hover:border-slate-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d2f64]/15 focus:border-[#1d2f64] text-slate-900 placeholder:text-slate-400 font-medium transition-all shadow-2xs"
+                      {...register(`faqs.${i}.answer`)}
+                    />
+                    <p className="text-xs text-slate-500 text-right">
+                      {(faqValues[i]?.answer || "").length}/{FAQ_ANSWER_MAX}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {errors?.faqs?.message && (
+              <p className="text-xs font-semibold text-rose-500 pl-0.5">
+                {errors.faqs.message}
+              </p>
+            )}
           </div>
 
           {/* Section 3: Banner & Features */}

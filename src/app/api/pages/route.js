@@ -1,5 +1,6 @@
 import { db_connect } from "@/database";
 import { PageModel } from "@/database/models/pageModel";
+import { normalizeFaqs } from "@/utility/pageFaqs";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -17,6 +18,13 @@ export async function POST(request) {
       { status: 400 },
     );
   }
+  const { faqs: _rawFaqs, ...otherValues } = pageValues;
+  const createValues = { ...otherValues };
+  if ("faqs" in pageValues) {
+    const { faqs, error } = normalizeFaqs(pageValues.faqs);
+    if (error) return NextResponse.json({ error }, { status: 400 });
+    if (faqs.length) createValues.faqs = faqs;
+  }
   try {
     await db_connect();
     // const pageData=false
@@ -28,7 +36,7 @@ export async function POST(request) {
       );
     }
     const pageData = await PageModel.create({
-      ...pageValues,
+      ...createValues,
       features: JSON.parse(pageValues?.features),
       stats: JSON.parse(pageValues?.stats),
       facilities: JSON.parse(pageValues?.facilities),

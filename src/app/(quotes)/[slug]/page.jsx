@@ -4,6 +4,8 @@ import Counter from "@/components/Counter";
 import ImageComparisonSlider from "@/components/ImageComparisonSlider";
 import ManagerReview from "@/components/quote/ManagerReview";
 import PageContentSection from "@/components/quote/PageContentSection";
+import PageFAQs from "@/components/quote/PageFAQs";
+import { pageFaqs } from "@/utility/pageFaqs";
 import ProfessionalCareServices from "@/components/quote/ProfessionalCareServices";
 import QuoteForm from "@/components/quote/QuoteForm";
 import { getFeedback } from "@/utility/getFeedback";
@@ -65,6 +67,7 @@ export default async function Quotes({ params }) {
     ...item,
     title: isPlaceholder(item.title) ? "" : item.title,
   }));
+  const faqs = pageFaqs(pageDetail);
   const related = getRelatedPages(slug, allPages.map((p) => p.pageName));
 const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
 
@@ -178,6 +181,25 @@ const imageUrl = `/api/uploads/page/${pageDetail?.bannerImage}`;
       <ManagerReview feedbacks={feedbacks} />
       <RelatedPages {...related} />
       <ProfessionalCareServices />
+      {faqs.length > 0 && (
+        <>
+          <PageFAQs faqs={faqs} pageTitle={pageDetail.title} />
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: faqs.map((f) => ({
+                  "@type": "Question",
+                  name: f.question,
+                  acceptedAnswer: { "@type": "Answer", text: f.answer },
+                })),
+              }).replace(/</g, "\\u003c"),
+            }}
+          />
+        </>
+      )}
     </main>
   );
 }
