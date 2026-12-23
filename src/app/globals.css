@@ -44,6 +44,9 @@
   }
   .heading-2 {
     @apply text-[36px] sm:text-[40px] md:text-5xl;
+    /* JetBrains Mono's side bearing pushes the first stroke ~3px in at
+       this size; pull it back so headings line up with body text. */
+    margin-left: -0.06em;
   }
   .heading-3 {
     @apply text-[32px] sm:text-4xl md:text-[40px];

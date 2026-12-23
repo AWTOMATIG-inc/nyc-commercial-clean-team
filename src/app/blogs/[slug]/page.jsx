@@ -121,7 +121,7 @@ export default async function BlogDetails({ params }) {
               <time dateTime={blog.updatedAt}>{GetTime(blog.updatedAt)}</time>
             </p>
             <div
-              className="mt-6 ql-editor body-text"
+              className="mt-6 ql-editor p-0! body-text"
               dangerouslySetInnerHTML={{
                 __html: blog?.content
                   // Some posts were pasted from the old local WordPress build and
