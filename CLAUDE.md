@@ -6,8 +6,8 @@ Read `memory.md` first. It has the site structure, finished work, open items and
 
 The `.codegraph/` index maps files, functions, imports and routes.
 
-- Find symbols: `codegraph query "<term>"`.
-- Trace relationships: `codegraph explore`, `codegraph context` or `codegraph node <name>`.
-- Callers and callees: `codegraph callers <symbol>`, `codegraph callees <symbol>`.
+- At the start of each session, and after code changes: `codegraph sync`. A stale index gives wrong answers.
 - Before changing a symbol: `codegraph impact <symbol>` and `codegraph affected [files...]`.
-- After code changes: `codegraph sync`.
+- Callers and callees: `codegraph callers <symbol>`, `codegraph callees <symbol>`.
+- Simple lookups (where is X, which files mention X): use plain search, not codegraph.
+- `codegraph explore` and `codegraph context` can miss files. Confirm with plain search before relying on them.
