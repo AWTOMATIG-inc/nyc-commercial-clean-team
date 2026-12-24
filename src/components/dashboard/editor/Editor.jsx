@@ -10,6 +10,10 @@ import "./editor.css";
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
 
+// The editor adds an empty last paragraph on the first click, so there is always
+// room to type. That isn't part of the article.
+const articleHtml = (editor) => editor.getHTML().replace(/(?:<p><\/p>)+$/, "");
+
 async function uploadImage(file) {
   const body = new FormData();
   body.append("image", file);
@@ -93,10 +97,10 @@ export default function Editor({ value, onChange, onUploadingChange }) {
       },
     },
     onCreate: ({ editor: instance }) => {
-      original.current.opened = instance.getHTML();
+      original.current.opened = articleHtml(instance);
     },
     onUpdate: ({ editor: instance }) => {
-      const html = instance.getHTML();
+      const html = articleHtml(instance);
       const { stored, opened } = original.current;
       if (html === opened) onChange(stored);
       else onChange(instance.isEmpty ? "" : html);

@@ -81,10 +81,13 @@ export const fixHeadings = (html) =>
 
 // Pasted text takes the site's own colors. Copies made inside the editor
 // (data-pm-slice) are left alone.
-export const cleanPastedHtml = (html) =>
-  /data-pm-slice/.test(html)
-    ? html
-    : fixHeadings(html).replace(
-        /(["';\s])(?:background-color|background|color)\s*:[^;"']*;?/gi,
-        "$1",
-      );
+export const cleanPastedHtml = (html) => {
+  if (/data-pm-slice/.test(html)) return html;
+  const { body } = new DOMParser().parseFromString(fixHeadings(html), "text/html");
+  body.querySelectorAll("[style]").forEach((element) => {
+    ["color", "background", "background-color"].forEach((name) =>
+      element.style.removeProperty(name),
+    );
+  });
+  return body.innerHTML;
+};
