@@ -36,6 +36,10 @@ export async function GET(req, context) {
         "Content-Type": contentType,
         "Content-Disposition": "inline",
         "X-Content-Type-Options": "nosniff",
+        // Blog file names are unique and never reused, so browsers can keep them.
+        ...(subfolder === "blog" && {
+          "Cache-Control": "public, max-age=31536000, immutable",
+        }),
         // Older uploads may include SVG or HTML. This stops any script in them
         // from running on our domain. Images in <img> tags are unaffected.
         "Content-Security-Policy": "default-src 'none'; sandbox",

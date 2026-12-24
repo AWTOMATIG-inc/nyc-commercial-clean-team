@@ -2,6 +2,7 @@ import { db_connect } from "@/database";
 import { BlogModel } from "@/database/models/blogModel";
 import { CommentModel } from "@/database/models/commentModel";
 import { isEmail, isNonEmptyString, pickStrings } from "@/lib/sanitize";
+import { PUBLIC_BLOG } from "@/utility/blogRules";
 import { isValidObjectId } from "mongoose";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
@@ -26,7 +27,7 @@ export async function POST(request) {
   }
 
   try {
-    if (!(await BlogModel.exists({ _id: blogId }))) {
+    if (!(await BlogModel.exists({ _id: blogId, ...PUBLIC_BLOG }))) {
       return NextResponse.json({ error: "Blog not found" }, { status: 404 });
     }
 

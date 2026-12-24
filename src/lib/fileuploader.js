@@ -22,23 +22,28 @@ function detectImageExtension(buffer) {
   return null;
 }
 
-// Returns the saved filename, or null when the file isn't an allowed image.
-export const fileuploader = async (file, folder) => {
+// The file's bytes and real type, or null when it isn't an allowed image.
+export async function readImageFile(file) {
   if (typeof file?.arrayBuffer !== "function" || file.size > MAX_FILE_SIZE) {
     return null;
   }
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
+  const buffer = Buffer.from(await file.arrayBuffer());
   const extension = detectImageExtension(buffer);
-  if (!extension) {
-    return null;
-  }
+  return extension ? { buffer, extension } : null;
+}
+
+export function saveUpload(folder, buffer, extension) {
   const uploadsDir = path.join(process.cwd(), "uploads", folder);
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
   const filename = uuidv4() + extension;
-  const filepath = path.join(uploadsDir, filename);
-  fs.writeFileSync(filepath, buffer);
+  fs.writeFileSync(path.join(uploadsDir, filename), buffer);
   return filename;
+}
+
+// Returns the saved filename, or null when the file isn't an allowed image.
+export const fileuploader = async (file, folder) => {
+  const image = await readImageFile(file);
+  return image ? saveUpload(folder, image.buffer, image.extension) : null;
 };

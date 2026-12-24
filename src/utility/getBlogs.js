@@ -1,27 +1,18 @@
-"use server";
+import "server-only";
 
 import { db_connect } from "@/database";
 import { BlogModel } from "@/database/models/blogModel";
-import { CommentModel } from "@/database/models/commentModel"; // ADD THIS
+import { CommentModel } from "@/database/models/commentModel"; 
 import { UserModel } from "@/database/models/userModel";
-// export const getBlogs = async () => {
-//   try {
-//     const res = await fetch(process.env.BASE_URL + "/api/blog", {
-//       cache: "no-store",
-//     });
-//     if (!res.ok) {
-//       throw new Error("blog fetch failed");
-//     }
-//     return res.json();
-//   } catch (err) {
-//     console.error(err);
-//     throw err;
-//   }
-// };
+import { newestFirst, PUBLIC_BLOG } from "@/utility/blogRules";
+
+// Everything here is public: drafts are never returned. For dashboard reads use
+// getBlogsAdmin.js.
 export const getBlogs = async () => {
   try {
     await db_connect();
-    const blogs = await BlogModel.find().sort({ createdAt: -1 }).lean();
+    const blogs = await BlogModel.find(PUBLIC_BLOG).lean();
+    blogs.sort(newestFirst);
     return JSON.parse(JSON.stringify(blogs));
   } catch (err) {
     console.error(err);
@@ -32,34 +23,24 @@ export const getBlogs = async () => {
 export const getBlogLinks = async () => {
   try {
     await db_connect();
-    const blogs = await BlogModel.find({}, { title: 1, slug: 1 })
-      .sort({ createdAt: -1 })
-      .lean();
+    const blogs = await BlogModel.find(PUBLIC_BLOG, {
+      title: 1,
+      slug: 1,
+      createdAt: 1,
+      publishedAt: 1,
+    }).lean();
+    blogs.sort(newestFirst);
     return JSON.parse(JSON.stringify(blogs));
   } catch (err) {
     console.error(err);
     throw err;
   }
 };
-// export const getBlogById = async (id) => {
-//   try {
-//     const res = await fetch(process.env.BASE_URL + "/api/blog/" + id, {
-//       cache: "no-store",
-//     });
-//     if (!res.ok) {
-//       throw new Error("blog fetch failed");
-//     }
-//     return res.json();
-//   } catch (err) {
-//     console.error(err);
-//     throw err;
-//   }
-// };
 export const getBlogById = async (id) => {
   try {
     console.log(CommentModel);
     await db_connect();
-    const blogs = await BlogModel.findById(id).populate("comments").lean();
+    const blogs = await BlogModel.findOne({ _id: id, ...PUBLIC_BLOG }).populate("comments").lean();
     return JSON.parse(JSON.stringify(blogs));
   } catch (err) {
     console.error(err);
@@ -70,27 +51,13 @@ export const getBlogBySlug = async (slug) => {
   try {
     console.log(CommentModel);
     await db_connect();
-    const blogs = await BlogModel.findOne({slug}).populate("comments").lean();
+    const blogs = await BlogModel.findOne({ slug, ...PUBLIC_BLOG }).populate("comments").lean();
     return JSON.parse(JSON.stringify(blogs));
   } catch (err) {
     console.error(err);
     throw err;
   }
 };
-// export const getBlogByAuthorId = async (id) => {
-//   try {
-//     const res = await fetch(process.env.BASE_URL + "/api/blog/author/" + id, {
-//       cache: "no-store",
-//     });
-//     if (!res.ok) {
-//       throw new Error("blog fetch failed");
-//     }
-//     return res.json();
-//   } catch (err) {
-//     console.error(err);
-//     throw err;
-//   }
-// };
 export const getBlogByAuthorId = async (id) => {
   try {
     await db_connect();
@@ -101,6 +68,7 @@ export const getBlogByAuthorId = async (id) => {
     }
     const blogs = await BlogModel.find({
       author: id,
+      ...PUBLIC_BLOG,
     }).lean();
     const blogAndUserObj = {
       user: JSON.parse(JSON.stringify(user)),
@@ -111,4 +79,12 @@ export const getBlogByAuthorId = async (id) => {
     console.error(err);
     throw err;
   }
+};
+// The current slug of the post that used this URL before, or null.
+export const getRenamedBlogSlug = async (oldSlug) => {
+  await db_connect();
+  const blog = await BlogModel.findOne({ previousSlugs: oldSlug, ...PUBLIC_BLOG })
+    .select("slug")
+    .lean();
+  return blog?.slug ?? null;
 };

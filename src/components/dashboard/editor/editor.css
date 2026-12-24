@@ -1,0 +1,55 @@
+/* Editor-only styles. The article's own look is .post-content in globals.css. */
+.editor-body {
+  min-height: 100%;
+  padding: 16px 20px;
+  outline: none;
+  font-size: 16px;
+}
+.editor-body > :first-child {
+  margin-top: 0;
+}
+.editor-body p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: #64748b;
+  pointer-events: none;
+}
+.editor-body img {
+  height: auto !important;
+  margin: 0;
+}
+.editor-body [data-resize-container] {
+  margin: 24px 0;
+}
+.editor-body [data-resize-wrapper] {
+  max-width: 100%;
+}
+.editor-body .ProseMirror-selectednode img,
+.editor-body .ProseMirror-selectednode iframe {
+  outline: 3px solid #1d2f64;
+  outline-offset: 2px;
+}
+.editor-body [data-resize-handle] {
+  width: 12px;
+  height: 12px;
+  background: #1d2f64;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  opacity: 0;
+}
+.editor-body .ProseMirror-selectednode [data-resize-handle],
+.editor-body [data-resize-container]:hover [data-resize-handle] {
+  opacity: 1;
+}
+.editor-body [data-resize-handle="top-left"],
+.editor-body [data-resize-handle="bottom-right"] {
+  cursor: nwse-resize;
+}
+.editor-body [data-resize-handle="top-right"],
+.editor-body [data-resize-handle="bottom-left"] {
+  cursor: nesw-resize;
+}
+.editor-body .selectedCell {
+  background: #dbeafe;
+}

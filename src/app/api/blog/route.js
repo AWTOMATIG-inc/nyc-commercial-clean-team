@@ -1,82 +1,72 @@
 import { db_connect } from "@/database";
 import { BlogModel } from "@/database/models/blogModel";
-import { fileuploader, UPLOAD_ERROR } from "@/lib/fileuploader";
+import { freeSlug, isSlugTaken, readBlogForm, revalidateBlog } from "@/lib/blogInput";
+import { uploadBlogImage } from "@/lib/blogImage";
+import { deleteFile } from "@/lib/deleteFile";
+import { UPLOAD_ERROR } from "@/lib/fileuploader";
 import { verifyToken } from "@/lib/jwt";
-import { makeSlug } from "@/utility/makeSlug";
-import { revalidatePath } from "next/cache";
+import {
+  blogFieldError,
+  newestFirst,
+  publishError,
+  slugError,
+  titleToSlug,
+} from "@/utility/blogRules";
 import { NextResponse } from "next/server";
+
+const fail = (error, status = 400) => NextResponse.json({ error }, { status });
+
 export async function POST(request) {
-  const formData = await request.formData();
-  await db_connect();
-  if (
-    !formData.has("title") ||
-    !formData.has("content") ||
-    !formData.has("shortDescription") ||
-    !formData.has("image")
-  ) {
-    return NextResponse.json(
-      { error: "Missing required fields" },
-      { status: 400 },
-    );
-  }
+  const user = await verifyToken(request.cookies.get("token")?.value);
+  if (!user) return fail("Unauthorized", 401);
 
-  const token = request.cookies.get("token")?.value;
-  const user = await verifyToken(token);
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const { image, title, content, shortDescription, imageAlt } =
-    Object.fromEntries(formData);
+  let savedImage;
   try {
-    const slug = makeSlug(title);
-    const isExistSlug = await BlogModel.find({ slug });
-    const filename = await fileuploader(image, "blog");
+    const { data, status, image } = readBlogForm(await request.formData());
+    const draft = status === "draft";
 
-    if (!filename) {
-      return NextResponse.json(
-        { error: UPLOAD_ERROR },
-        { status: 400 },
-      );
+    const invalid =
+      blogFieldError(data) ||
+      (data.slug && slugError(data.slug)) ||
+      (!draft && publishError({ ...data, image }));
+    if (invalid) return fail(invalid);
+
+    await db_connect();
+    if (data.slug && (await isSlugTaken(data.slug))) {
+      return fail("Another article already uses this URL, or used it before", 409);
     }
 
-    const feedbackData = await BlogModel.create({
-      title,
-      slug: isExistSlug.length > 0 ? slug + "-" + isExistSlug.length : slug,
-      content,
-      shortDescription,
-      image: filename,
-      imageAlt: String(imageAlt || "").trim().slice(0, 125),
-      author: user?.id,
-    });
-
-    if (!feedbackData) {
-      return NextResponse.json(
-        { error: "blog creation failed" },
-        { status: 500 },
-      );
+    if (image) {
+      savedImage = (await uploadBlogImage(image))?.filename;
+      if (!savedImage) return fail(UPLOAD_ERROR);
     }
-    const paths = ["/", "/blogs"];
 
-    paths.forEach((p) => revalidatePath(p));
-    return NextResponse.json(feedbackData, {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-      },
+    // Empty optional fields are left out, so a draft has no blank values.
+    const fields = Object.fromEntries(Object.entries(data).filter(([, value]) => value));
+    const blog = await BlogModel.create({
+      ...fields,
+      slug: data.slug || (await freeSlug(titleToSlug(data.title))),
+      ...(savedImage && { image: savedImage }),
+      status: draft ? "draft" : "published",
+      ...(!draft && { publishedAt: new Date() }),
+      author: user.id,
     });
+
+    if (!draft) revalidateBlog(blog.slug);
+    return NextResponse.json(blog);
   } catch (error) {
     console.log(error);
-    return NextResponse.json(
-      { error: "something went wrong" },
-      { status: 500 },
-    );
+    if (savedImage) deleteFile("blog", savedImage);
+    return fail("something went wrong", 500);
   }
 }
 
 export async function GET(request) {
   try {
     await db_connect();
-    const blog = await BlogModel.find().sort({ createdAt: -1 });
+    // Admin list, drafts included. The article body isn't needed there.
+    const blog = await BlogModel.find().select("-content").lean();
+    blog.sort(newestFirst);
     return NextResponse.json(blog, {
       status: 200,
       headers: {

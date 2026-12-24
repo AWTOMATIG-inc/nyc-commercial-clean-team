@@ -1,267 +1,397 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import toast from "react-hot-toast";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { blogYupSchema } from "@/yup/blogYupSchema";
+import { blogMetaTitle } from "@/utility/blogMetaTitle";
+import { BLOG_LIMITS, isDraft, titleToSlug } from "@/utility/blogRules";
 
 const Editor = dynamic(() => import("@/components/dashboard/editor/Editor"), {
   ssr: false,
+  loading: () => <div className="h-105 animate-pulse bg-slate-50" />,
 });
 
+const TEXT_FIELDS = [
+  "title",
+  "slug",
+  "metaTitle",
+  "metaDescription",
+  "shortDescription",
+  "content",
+  "imageAlt",
+];
+// A draft may be incomplete, so only these are checked before saving one.
+const DRAFT_FIELDS = ["title", "slug", "metaTitle", "metaDescription"];
+
+const labelClass = "text-xs font-bold text-slate-800 uppercase tracking-wider block";
+const buttonClass =
+  "px-5 py-2.5 rounded-xl font-bold text-xs transition-all shadow-2xs disabled:opacity-50 flex items-center gap-2";
+const lightButton = `${buttonClass} border border-slate-300 text-slate-700 bg-white hover:bg-slate-50`;
+const inputClass = (error) =>
+  `w-full px-4 py-3 text-xs bg-white border ${
+    error ? "border-rose-500 bg-rose-50/20" : "border-slate-300 hover:border-slate-400"
+  } rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d2f64]/15 focus:border-[#1d2f64] text-slate-900 placeholder:text-slate-400 font-medium transition-all shadow-2xs`;
+
+function Field({ id, label, required, error, hint, count, max, children }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className={labelClass}>
+        {label} {required && <span className="text-[#ed0505]">*</span>}
+      </label>
+      {children}
+      <div className="flex items-start justify-between gap-4">
+        {error ? (
+          <p role="alert" className="text-xs font-semibold text-rose-500 pl-0.5">
+            {error.message}
+          </p>
+        ) : (
+          <p className="text-[11px] text-slate-500 pl-0.5">{hint}</p>
+        )}
+        {max && (
+          <span
+            className={`text-[11px] font-mono shrink-0 ${
+              count > max ? "text-rose-500 font-bold" : "text-slate-500"
+            }`}
+          >
+            {count} / {max}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function BlogForm({ blog }) {
-  const [loading, setLoading] = useState(false);
-  const path = usePathname();
-  const isEdit = path.includes("edit");
+  const [saved, setSaved] = useState(blog);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const router = useRouter();
+  const isLive = Boolean(saved) && !isDraft(saved);
 
   const {
     reset,
     control,
     register,
+    trigger,
+    getValues,
+    setValue,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({
     defaultValues: {
-      title: blog?.title || "",
-      content: blog?.content || "",
-      shortDescription: blog?.shortDescription || "",
-      imageAlt: blog?.imageAlt || "",
+      ...Object.fromEntries(TEXT_FIELDS.map((name) => [name, blog?.[name] || ""])),
       image: [],
     },
-    resolver: yupResolver(blogYupSchema(isEdit)),
+    resolver: yupResolver(
+      blogYupSchema({ hasImage: Boolean(saved?.image), currentSlug: saved?.slug }),
+    ),
   });
 
-  const shortDescriptionField = useWatch({
-    control,
-    name: "shortDescription",
-  }) || "";
+  const values = useWatch({ control });
+  const length = (name) => (values[name] || "").trim().length;
+  const slug = values.slug || titleToSlug(values.title);
 
-  const imageAltField = useWatch({ control, name: "imageAlt" }) || "";
+  // Asks before the tab is closed or reloaded with unsaved text.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
 
-  const onSubmit = async (e) => {
-    const formData = new FormData();
-    formData.append("title", e.title);
-    formData.append("content", e.content);
-    formData.append("shortDescription", e.shortDescription);
-    formData.append("imageAlt", e.imageAlt || "");
-    if (e.image && e.image.length > 0) {
-      formData.append("image", e.image[0]);
-    }
-    setLoading(true);
-
-    if (isEdit) {
-      formData.append("existingImage", blog.image);
-
-      try {
-        const res = await fetch(`/api/blog/${blog?._id}`, {
-          method: "PUT",
-          body: formData,
-        });
-        const data = await res.json();
-        if (res.ok) {
-          toast.success("Blog updated successfully!");
-          router.push("/dashboard/blog");
-        } else {
-          toast.error(data?.error || "Update failed");
-        }
-      } catch (error) {
-        toast.error(error.message);
-      } finally {
-        setLoading(false);
-      }
-    } else {
-      try {
-        const res = await fetch("/api/blog", {
-          method: "POST",
-          body: formData,
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-          reset();
-          toast.success("Blog published successfully!");
-          router.push("/dashboard/blog");
-        } else {
-          toast.error(data?.error || "Blog creation failed");
-        }
-      } catch (error) {
-        toast.error(error.message);
-      } finally {
-        setLoading(false);
-      }
+  const confirmLeave = (event) => {
+    if (isDirty && !confirm("You have unsaved changes. Leave without saving?")) {
+      event.preventDefault();
     }
   };
 
+  // Returns the saved article, or null after showing the error.
+  const save = async (status) => {
+    const current = getValues();
+    const formData = new FormData();
+    TEXT_FIELDS.forEach((name) => formData.append(name, current[name] || ""));
+    if (current.image?.[0]) formData.append("image", current.image[0]);
+    if (status) formData.append("status", status);
+
+    setSaving(true);
+    try {
+      const res = await fetch(saved ? `/api/blog/${saved._id}` : "/api/blog", {
+        method: saved ? "PUT" : "POST",
+        body: formData,
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error || "The article could not be saved");
+      return data;
+    } catch (error) {
+      toast.error(error.message);
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveDraft = async () => {
+    if (!(await trigger(DRAFT_FIELDS, { shouldFocus: true }))) return null;
+    const draft = await save("draft");
+    if (!draft) return null;
+    toast.success("Draft saved");
+    if (saved) {
+      setSaved(draft);
+      // Marks the form as saved and keeps anything typed in the meantime.
+      reset({ ...getValues(), slug: draft.slug, image: [] });
+    } else {
+      router.replace(`/dashboard/blog/edit/${draft._id}`);
+    }
+    return draft;
+  };
+
+  const previewDraft = async () => {
+    // Browsers only allow a new tab directly on the click, so open it first.
+    const tab = window.open("", "_blank");
+    const draft = await saveDraft();
+    if (!draft) tab?.close();
+    else if (tab) tab.location.href = `/dashboard/blog/preview/${draft._id}`;
+    else toast.error("Your browser blocked the preview tab. Allow pop-ups and try again.");
+  };
+
+  const publish = async () => {
+    const article = await save(isLive ? null : "published");
+    if (!article) return;
+    toast.success(isLive ? "Article updated" : "Article published");
+    router.push("/dashboard/blog");
+  };
+
+  const busy = saving || uploading;
+
   return (
     <div className="max-w-4xl mx-auto space-y-6 font-inter">
-      {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 font-jetbrains tracking-tight">
-            {isEdit ? "Edit Article" : "Create New Article"}
+            {!saved ? "Create New Article" : isLive ? "Edit Article" : "Edit Draft"}
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Publish SEO commercial cleaning guides and updates.
+            {isLive
+              ? "This article is live. Changes show on the site as soon as you update it."
+              : "Only admins can see this article until you publish it."}
           </p>
         </div>
-
-        <Link
-          className="flex items-center gap-2 px-4 py-2.5 text-xs rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-400 font-bold transition-all shadow-2xs w-fit"
-          href="/dashboard/blog"
-        >
+        <Link className={`${lightButton} w-fit`} href="/dashboard/blog" onClick={confirmLeave}>
           <Icon icon="lucide:arrow-left" className="w-4 h-4" />
           <span>Back to Articles</span>
         </Link>
       </div>
 
-      {/* Main Form Card Container */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* Article Title */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-              Article Title <span className="text-[#ed0505]">*</span>
-            </label>
+        <form onSubmit={handleSubmit(publish)} className="space-y-6">
+          <Field id="title" label="Article Title" required error={errors.title}>
             <input
+              id="title"
               type="text"
-              className={`w-full px-4 py-3 text-xs bg-white border ${
-                errors.title ? "border-rose-500 bg-rose-50/20" : "border-slate-300 hover:border-slate-400"
-              } rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d2f64]/15 focus:border-[#1d2f64] text-slate-900 placeholder:text-slate-400 font-semibold transition-all shadow-2xs`}
+              className={inputClass(errors.title)}
               placeholder="e.g., Commercial Office Sanitization Guidelines for NYC Buildings"
               {...register("title")}
             />
-            {errors.title && (
-              <p className="text-xs font-semibold text-rose-500 mt-1 pl-0.5">
-                {errors.title.message}
-              </p>
-            )}
-          </div>
+          </Field>
 
-          {/* Short Excerpt */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-              Short Description / Excerpt <span className="text-[#ed0505]">*</span>
-            </label>
+          <Field
+            id="slug"
+            label="Page URL"
+            error={errors.slug}
+            hint={`nyccleantinc.com/blogs/${slug}${values.slug ? "" : " (made from the title)"}`}
+            count={length("slug")}
+            max={BLOG_LIMITS.slug}
+          >
+            <input
+              id="slug"
+              type="text"
+              className={inputClass(errors.slug)}
+              placeholder="Leave empty to make it from the title"
+              {...register("slug", {
+                onBlur: (e) => {
+                  if (e.target.value.trim() && e.target.value !== saved?.slug) {
+                    setValue("slug", titleToSlug(e.target.value), {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                  }
+                },
+              })}
+            />
+          </Field>
+          {isLive && values.slug !== saved.slug && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3">
+              You are changing the address of a live article. The old address,{" "}
+              <strong>/blogs/{saved.slug}</strong>, will redirect to the new one.
+            </p>
+          )}
+
+          <Field
+            id="shortDescription"
+            label="Short Description / Excerpt"
+            required
+            error={errors.shortDescription}
+            hint="Shown on the article cards."
+            count={length("shortDescription")}
+            max={BLOG_LIMITS.shortDescription}
+          >
             <textarea
-              placeholder="Brief summary for article cards and SEO meta description..."
-              className={`w-full px-4 py-3 text-xs bg-white border ${
-                errors.shortDescription ? "border-rose-500 bg-rose-50/20" : "border-slate-300 hover:border-slate-400"
-              } rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d2f64]/15 focus:border-[#1d2f64] text-slate-900 placeholder:text-slate-400 font-medium transition-all min-h-24 shadow-2xs`}
+              id="shortDescription"
+              className={`${inputClass(errors.shortDescription)} min-h-24`}
+              placeholder="Brief summary for the article cards..."
               {...register("shortDescription")}
             />
-            <div className="flex items-center justify-between mt-1">
-              {errors.shortDescription ? (
-                <p className="text-xs font-semibold text-rose-500 pl-0.5">
-                  {errors.shortDescription.message}
-                </p>
-              ) : <span />}
-              <span
-                className={`text-[11px] font-mono ${
-                  shortDescriptionField.length > 150 ? "text-rose-500 font-bold" : "text-slate-400"
-                }`}
-              >
-                {shortDescriptionField.length} / 150
-              </span>
-            </div>
-          </div>
+          </Field>
 
-          {/* Quill Rich Text Editor */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+            <span className={labelClass}>
               Article Content & Body <span className="text-[#ed0505]">*</span>
-            </label>
-            <div className="bg-white rounded-xl border border-slate-300 hover:border-slate-400 overflow-hidden shadow-2xs">
+            </span>
+            <div
+              className={`bg-white rounded-xl border overflow-hidden shadow-2xs ${
+                errors.content ? "border-rose-500" : "border-slate-300"
+              }`}
+            >
               <Controller
                 name="content"
                 control={control}
                 render={({ field }) => (
                   <Editor
                     value={field.value}
-                    onChange={(val) => field.onChange(val)}
+                    onChange={field.onChange}
+                    onUploadingChange={setUploading}
                   />
                 )}
               />
             </div>
             {errors.content && (
-              <p className="text-xs font-semibold text-rose-500 mt-1 pl-0.5">
+              <p role="alert" className="text-xs font-semibold text-rose-500 pl-0.5">
                 {errors.content.message}
               </p>
             )}
           </div>
 
-          {/* Featured Image */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
-              Featured Image Thumbnail
-            </label>
+          <Field
+            id="image"
+            label="Featured Image"
+            required
+            error={errors.image}
+            hint={
+              saved?.image
+                ? "This article has an image. Choose a file only to replace it."
+                : "Up to 8 MB. It is resized and compressed for you."
+            }
+          >
             <input
+              id="image"
               type="file"
-              accept="image/jpg, image/jpeg, image/png, image/webp"
-              className="w-full px-4 py-2.5 text-xs bg-white border border-slate-300 hover:border-slate-400 rounded-xl focus:outline-none focus:border-[#1d2f64] text-slate-700 cursor-pointer shadow-2xs"
+              accept="image/jpeg, image/png, image/webp, image/gif, image/avif"
+              className={`${inputClass(errors.image)} cursor-pointer`}
               {...register("image")}
             />
-            {errors.image && (
-              <p className="text-xs font-semibold text-rose-500 mt-1 pl-0.5">
-                {errors.image.message}
-              </p>
-            )}
-          </div>
+          </Field>
 
-          {/* Featured Image Alt Text */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="imageAlt"
-              className="text-xs font-bold text-slate-800 uppercase tracking-wider block"
-            >
-              Image Alt Text
-            </label>
+          <Field
+            id="imageAlt"
+            label="Image Alt Text"
+            error={errors.imageAlt}
+            hint="Describe the image for Google and screen readers. Leave empty to use the title."
+            count={length("imageAlt")}
+            max={BLOG_LIMITS.imageAlt}
+          >
             <input
               id="imageAlt"
               type="text"
-              maxLength={125}
-              className={`w-full px-4 py-3 text-xs bg-white border ${
-                errors.imageAlt ? "border-rose-500 bg-rose-50/20" : "border-slate-300 hover:border-slate-400"
-              } rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d2f64]/15 focus:border-[#1d2f64] text-slate-900 placeholder:text-slate-400 font-medium transition-all shadow-2xs`}
+              maxLength={BLOG_LIMITS.imageAlt}
+              className={inputClass(errors.imageAlt)}
               placeholder="e.g., Cleaner disinfecting an office desk in Manhattan"
               {...register("imageAlt")}
             />
-            <div className="flex items-center justify-between mt-1">
-              {errors.imageAlt ? (
-                <p className="text-xs font-semibold text-rose-500 pl-0.5">
-                  {errors.imageAlt.message}
-                </p>
-              ) : (
-                <p className="text-[11px] text-slate-500 pl-0.5">
-                  Describe the image for Google and screen readers. Leave empty to use the title.
-                </p>
-              )}
-              <span className="text-[11px] font-mono text-slate-400">
-                {imageAltField.length} / 125
-              </span>
-            </div>
-          </div>
+          </Field>
 
-          {/* Actions */}
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
-            <Link
-              href="/dashboard/blog"
-              className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 font-bold text-xs transition-all shadow-2xs"
+          <fieldset className="space-y-6 pt-6 border-t border-slate-100">
+            <legend className="sr-only">Google search result</legend>
+            <Field
+              id="metaTitle"
+              label="SEO Title"
+              error={errors.metaTitle}
+              hint="The title in Google and the browser tab. Leave empty to use the article title."
+              count={length("metaTitle")}
+              max={BLOG_LIMITS.metaTitle}
             >
+              <input
+                id="metaTitle"
+                type="text"
+                className={inputClass(errors.metaTitle)}
+                {...register("metaTitle")}
+              />
+            </Field>
+            <Field
+              id="metaDescription"
+              label="Meta Description"
+              error={errors.metaDescription}
+              hint="The text under the title in Google. Leave empty to use the short description."
+              count={length("metaDescription")}
+              max={BLOG_LIMITS.metaDescription}
+            >
+              <textarea
+                id="metaDescription"
+                className={`${inputClass(errors.metaDescription)} min-h-20`}
+                {...register("metaDescription")}
+              />
+            </Field>
+            <div className="rounded-xl border border-slate-200 p-4 font-[Arial,sans-serif]">
+              <p className="text-[11px] text-slate-500 mb-2">
+                Google preview. Google may choose to show other text.
+              </p>
+              <p className="text-xs text-slate-600 break-all">nyccleantinc.com › blogs › {slug}</p>
+              <p className="text-xl leading-snug text-[#1a0dab]">
+                {values.metaTitle?.trim() || blogMetaTitle(values.title || "Article title")}
+              </p>
+              <p className="text-sm text-slate-600">
+                {values.metaDescription?.trim() ||
+                  values.shortDescription ||
+                  "The description shows here."}
+              </p>
+            </div>
+          </fieldset>
+
+          <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-end gap-3">
+            <Link href="/dashboard/blog" className={lightButton} onClick={confirmLeave}>
               Cancel
             </Link>
+            {isLive ? (
+              <Link href={`/blogs/${saved.slug}`} target="_blank" className={lightButton}>
+                <Icon icon="lucide:external-link" className="w-4 h-4" />
+                <span>View live</span>
+              </Link>
+            ) : (
+              <>
+                <button type="button" disabled={busy} onClick={saveDraft} className={lightButton}>
+                  <Icon icon="lucide:save" className="w-4 h-4" />
+                  <span>Save draft</span>
+                </button>
+                <button type="button" disabled={busy} onClick={previewDraft} className={lightButton}>
+                  <Icon icon="lucide:eye" className="w-4 h-4" />
+                  <span>Preview</span>
+                </button>
+              </>
+            )}
             <button
               type="submit"
-              disabled={loading}
-              className="px-6 py-2.5 rounded-xl text-white bg-[#ed0505] hover:bg-red-700 font-bold text-xs transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-2"
+              disabled={busy}
+              className={`${buttonClass} text-white bg-[#ed0505] hover:bg-red-700`}
             >
-              <Icon icon={isEdit ? "lucide:save" : "lucide:send"} className="w-4 h-4" />
-              <span>{loading ? "Processing..." : isEdit ? "Update Article" : "Publish Article"}</span>
+              <Icon icon={isLive ? "lucide:save" : "lucide:send"} className="w-4 h-4" />
+              <span>
+                {uploading ? "Uploading image..." : saving ? "Saving..." : isLive ? "Update" : "Publish"}
+              </span>
             </button>
           </div>
         </form>

@@ -69,59 +69,99 @@
 }
 @custom-variant hover (&:hover);
 
-.ql-editor p {
-  margin-top: 0;
-  margin-bottom: 16px !important;
+/* Blog article body: live page, draft preview and dashboard editor.
+   Lists come as <li>text</li> (older posts) and <li><p>text</p></li> (current
+   editor) and must look the same. */
+.post-content {
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 4;
 }
-
-.ql-editor h1,
-.ql-editor h2,
-.ql-editor h3,
-.ql-editor h4,
-.ql-editor h5,
-.ql-editor h6 {
-  margin-top: 24px !important;
-  margin-bottom: 12px !important;
+.post-content p {
+  margin: 0 0 16px;
 }
-
-.ql-editor ul,
-.ql-editor ol {
-  padding-left: 24px;
-  margin-top: 16px;
-  margin-bottom: 16px;
+.post-content :is(h1, h2, h3, h4, h5, h6) {
+  margin: 24px 0 12px;
 }
-.ql-editor ol li {
-  list-style: decimal !important;
-  margin-bottom: 8px;
-}
-.ql-editor ul li {
-  list-style: disc !important;
-  margin-bottom: 8px;
-}
-.ql-editor a {
+.post-content a {
   color: var(--color-slate);
-  text-decoration: underline !important;
+  text-decoration: underline;
 }
-
-.ql-editor ol,
-.ql-editor ul {
+.post-content :is(ul, ol) {
+  margin: 16px 0;
+  padding: 0;
   list-style: none;
+}
+.post-content ol {
   counter-reset: item;
-  padding-left: 0;
 }
-
-.ql-editor ol li,
-.ql-editor ul li {
+.post-content li {
+  position: relative;
+  margin-bottom: 8px;
+  padding-left: calc(1.5em + 1ch + 0.5rem);
+}
+.post-content li::before {
+  content: "•";
+  position: absolute;
+  left: 1.5em;
+}
+.post-content ol > li {
   counter-increment: item;
-  display: flex;
-  gap: 0.5rem;
+  padding-left: calc(1.5em + 2ch + 0.5rem);
 }
-
-.ql-editor ol li::before {
+.post-content ol > li::before {
   content: counter(item) ".";
 }
-.ql-editor ul li::before {
-  content: "•";
+.post-content li > p {
+  margin: 0;
+}
+.post-content li > p + p,
+.post-content li > :is(ul, ol) {
+  margin: 8px 0 0;
+}
+.post-content blockquote {
+  margin: 16px 0;
+  padding-left: 16px;
+  border-left: 4px solid #ccc;
+}
+.post-content img {
+  max-width: 100%;
+  height: auto;
+  margin: 24px 0;
+  border-radius: 12px;
+}
+.post-content [data-youtube-video] {
+  margin: 24px 0;
+}
+.post-content iframe {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
+.post-content .tableWrapper {
+  margin: 24px 0;
+  overflow-x: auto;
+}
+.post-content table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.post-content :is(th, td) {
+  min-width: 140px;
+  height: 2.8em;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  text-align: left;
+  vertical-align: top;
+}
+.post-content th {
+  background: #f1f5f9;
+  font-weight: 600;
+}
+.post-content :is(th, td) > p {
+  margin: 0;
 }
 
 .typing-dot {

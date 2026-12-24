@@ -3,6 +3,7 @@ import { BookingModel } from "@/database/models/bookingModel";
 import { QuoteModel } from "@/database/models/quoteModel";
 import { BlogModel } from "@/database/models/blogModel";
 import { FeedbackModel } from "@/database/models/feedbackModel";
+import { blogDate, newestFirst, PUBLIC_BLOG } from "@/utility/blogRules";
 import { timeAgo } from "@/utility/timeAgo";
 import { NextResponse } from "next/server";
 
@@ -14,7 +15,7 @@ export async function GET(request) {
     // 1. Total counts from Database
     const totalBookings = await BookingModel.countDocuments({ deletedAt: null });
     const pendingQuotes = await QuoteModel.countDocuments({ deletedAt: null });
-    const publishedArticles = await BlogModel.countDocuments();
+    const publishedArticles = await BlogModel.countDocuments(PUBLIC_BLOG);
 
     // 2. Calculate Customer Satisfaction from Feedback ratings
     const feedbacks = await FeedbackModel.find().select("rating clientName feedback createdAt").lean();
@@ -54,10 +55,11 @@ export async function GET(request) {
       .sort({ createdAt: -1 })
       .limit(3)
       .lean();
-    const recentBlogs = await BlogModel.find()
-      .sort({ createdAt: -1 })
-      .limit(2)
-      .lean();
+    const recentBlogs = (
+      await BlogModel.find(PUBLIC_BLOG, { title: 1, createdAt: 1, publishedAt: 1 }).lean()
+    )
+      .sort(newestFirst)
+      .slice(0, 2);
     const recentFeedbacks = await FeedbackModel.find()
       .sort({ createdAt: -1 })
       .limit(2)
@@ -102,8 +104,8 @@ export async function GET(request) {
       activityList.push({
         id: `blog-${bl._id}`,
         title: `Article '${bl.title}' published`,
-        rawDate: bl.createdAt || Date.now(),
-        time: timeAgo(bl.createdAt || Date.now()),
+        rawDate: blogDate(bl) || Date.now(),
+        time: timeAgo(blogDate(bl) || Date.now()),
         icon: "lucide:newspaper",
         color: "text-amber-600 bg-amber-50 border-amber-100",
       });

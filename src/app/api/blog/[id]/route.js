@@ -1,13 +1,18 @@
 import { db_connect } from "@/database";
 import { BlogModel } from "@/database/models/blogModel";
-import { UserModel } from "@/database/models/userModel";
+import "@/database/models/commentModel";
+import { isSlugTaken, readBlogForm, revalidateBlog } from "@/lib/blogInput";
+import { uploadBlogImage } from "@/lib/blogImage";
 import { deleteFile } from "@/lib/deleteFile";
-import { fileuploader, UPLOAD_ERROR } from "@/lib/fileuploader";
-import { revalidatePath } from "next/cache";
+import { UPLOAD_ERROR } from "@/lib/fileuploader";
+import { blogFieldError, isDraft, publishError, slugError } from "@/utility/blogRules";
+import { isValidObjectId } from "mongoose";
 import { NextResponse } from "next/server";
+
+const fail = (error, status = 400) => NextResponse.json({ error }, { status });
+
 export async function GET(request, context) {
   const { id } = await context.params;
-  console.log(UserModel);
   try {
     await db_connect();
     const blog = await BlogModel.findById(id).populate({
@@ -32,109 +37,80 @@ export async function GET(request, context) {
 }
 export async function DELETE(request, context) {
   const { id } = await context.params;
-  console.log(UserModel);
-
+  if (!isValidObjectId(id)) return fail("Article not found", 404);
   try {
     await db_connect();
-    const deleteBlog = await BlogModel.findByIdAndDelete(id);
-    if (!deleteBlog) {
-      return new NextResponse(
-        { error: "blog deletion failed" },
-        { status: 500 },
-      );
-    }
-    deleteFile("blog", deleteBlog.image);
-    const paths = ["/", "/blogs", "/blog/" + deleteBlog.slug];
-    paths.forEach((p) => revalidatePath(p));
-    return NextResponse.json(
-      { message: "blog deleted successfully" },
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
-    );
+    const blog = await BlogModel.findByIdAndDelete(id);
+    if (!blog) return fail("Article not found", 404);
+    deleteFile("blog", blog.image);
+    revalidateBlog(blog.slug);
+    return NextResponse.json({ message: "blog deleted successfully" });
   } catch (error) {
     console.log(error);
-    return NextResponse.json(
-      { error: "something went wrong" },
-      { status: 500 },
-    );
+    return fail("something went wrong", 500);
   }
 }
+
 export async function PUT(request, context) {
   const { id } = await context.params;
-  const formData = await request.formData();
-  const { image, title, content, shortDescription, existingImage, imageAlt } =
-    Object.fromEntries(formData);
+  if (!isValidObjectId(id)) return fail("Article not found", 404);
 
-  if (
-    !formData.has("title") ||
-    !formData.has("content") ||
-    !formData.has("shortDescription") ||
-    (!formData.has("image") && !existingImage)
-  ) {
-    return NextResponse.json(
-      { error: "Missing required fields" },
-      { status: 400 },
-    );
-  }
-  let blogData;
+  let savedImage;
   try {
-    // The slug is left out on purpose: an edit must never change a live URL.
-    if (image) {
-      const filename = await fileuploader(image, "blog");
-      if (!filename) {
-        return NextResponse.json({ error: UPLOAD_ERROR }, { status: 400 });
-      }
-      blogData = {
-        title,
-        content,
-        shortDescription,
-        image: filename,
-      };
-    } else {
-      blogData = {
-        title,
-        content,
-        shortDescription,
-        image: existingImage,
-      };
+    const { data, status, image } = readBlogForm(await request.formData());
+    await db_connect();
+    const current = await BlogModel.findById(id).lean();
+    if (!current) return fail("Article not found", 404);
+
+    const wasDraft = isDraft(current);
+    if (status === "draft" && !wasDraft) {
+      return fail("A published article can't go back to draft", 409);
     }
-    // Only touch imageAlt when the form sent it, so an older client can't
-    // wipe it.
-    if (formData.has("imageAlt")) {
-      blogData.imageAlt = String(imageAlt || "").trim().slice(0, 125);
+    const draft = wasDraft && status !== "published";
+
+    // Check the article as it will be after this save.
+    const next = { ...current, ...data, image: image || current.image };
+    const invalid = blogFieldError(next) || (!draft && publishError(next));
+    if (invalid) return fail(invalid);
+
+    const update = { ...data };
+    if (data.slug !== undefined && data.slug !== current.slug) {
+      const badSlug = slugError(data.slug);
+      if (badSlug) return fail(badSlug);
+      if (await isSlugTaken(data.slug, id)) {
+        return fail("Another article already uses this URL, or used it before", 409);
+      }
+      // The old URL redirects from now on. A draft's URL was never public.
+      if (!wasDraft) {
+        update.previousSlugs = [
+          ...new Set([...(current.previousSlugs || []), current.slug]),
+        ].filter((slug) => slug !== data.slug);
+      }
+    } else {
+      delete update.slug;
+    }
+    if (wasDraft && !draft) {
+      update.status = "published";
+      update.publishedAt = new Date();
     }
 
-    await db_connect();
-    const editBlog = await BlogModel.findByIdAndUpdate(id, blogData);
-    if (!editBlog) {
-      return new NextResponse(
-        { error: "blog deletion failed" },
-        { status: 500 },
-      );
-    }
     if (image) {
-      deleteFile("blog", existingImage);
+      savedImage = (await uploadBlogImage(image))?.filename;
+      if (!savedImage) return fail(UPLOAD_ERROR);
+      update.image = savedImage;
     }
-    const paths = ["/", "/blogs"];
-    paths.forEach((p) => revalidatePath(p));
-    return NextResponse.json(
-      { message: "blog updated successfully" },
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      },
-    );
+
+    const blog = await BlogModel.findByIdAndUpdate(id, { $set: update }, { returnDocument: "after" });
+    if (!blog) {
+      if (savedImage) deleteFile("blog", savedImage);
+      return fail("Article not found", 404);
+    }
+    if (savedImage) deleteFile("blog", current.image);
+    if (!draft) revalidateBlog(current.slug, blog.slug);
+    return NextResponse.json(blog);
   } catch (error) {
     console.log(error);
-    return NextResponse.json(
-      { error: "something went wrong" },
-      { status: 500 },
-    );
+    if (savedImage) deleteFile("blog", savedImage);
+    return fail("something went wrong", 500);
   }
 }
