@@ -1,9 +1,8 @@
 import { db_connect } from "@/database";
 import { BlogModel } from "@/database/models/blogModel";
 import { freeSlug, isSlugTaken, readBlogForm, revalidateBlog } from "@/lib/blogInput";
-import { uploadBlogImage } from "@/lib/blogImage";
 import { deleteFile } from "@/lib/deleteFile";
-import { UPLOAD_ERROR } from "@/lib/fileuploader";
+import { fileuploader, UPLOAD_ERROR } from "@/lib/fileuploader";
 import { verifyToken } from "@/lib/jwt";
 import {
   blogFieldError,
@@ -37,7 +36,7 @@ export async function POST(request) {
     }
 
     if (image) {
-      savedImage = (await uploadBlogImage(image))?.filename;
+      savedImage = await fileuploader(image, "blog");
       if (!savedImage) return fail(UPLOAD_ERROR);
     }
 

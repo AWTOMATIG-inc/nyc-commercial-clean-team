@@ -285,7 +285,7 @@ export default function BlogForm({ blog }) {
             hint={
               saved?.image
                 ? "This article has an image. Choose a file only to replace it."
-                : "Up to 8 MB. It is resized and compressed for you."
+                : "JPG, PNG, WebP, GIF or AVIF, up to 8 MB. Smaller files load faster."
             }
           >
             <input

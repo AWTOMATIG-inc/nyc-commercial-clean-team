@@ -2,9 +2,8 @@ import { db_connect } from "@/database";
 import { BlogModel } from "@/database/models/blogModel";
 import "@/database/models/commentModel";
 import { isSlugTaken, readBlogForm, revalidateBlog } from "@/lib/blogInput";
-import { uploadBlogImage } from "@/lib/blogImage";
 import { deleteFile } from "@/lib/deleteFile";
-import { UPLOAD_ERROR } from "@/lib/fileuploader";
+import { fileuploader, UPLOAD_ERROR } from "@/lib/fileuploader";
 import { blogFieldError, isDraft, publishError, slugError } from "@/utility/blogRules";
 import { isValidObjectId } from "mongoose";
 import { NextResponse } from "next/server";
@@ -95,7 +94,7 @@ export async function PUT(request, context) {
     }
 
     if (image) {
-      savedImage = (await uploadBlogImage(image))?.filename;
+      savedImage = await fileuploader(image, "blog");
       if (!savedImage) return fail(UPLOAD_ERROR);
       update.image = savedImage;
     }

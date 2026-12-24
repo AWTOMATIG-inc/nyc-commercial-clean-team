@@ -14,13 +14,18 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "imag
 // room to type. That isn't part of the article.
 const articleHtml = (editor) => editor.getHTML().replace(/(?:<p><\/p>)+$/, "");
 
+// The size goes into the article, so the page doesn't jump while images load.
 async function uploadImage(file) {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) throw new Error("This image can't be read. Try another file.");
+  const { width, height } = bitmap;
+  bitmap.close();
   const body = new FormData();
   body.append("image", file);
   const res = await fetch("/api/blog/image", { method: "POST", body });
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error || "Image upload failed");
-  return data;
+  return { src: data.src, width, height };
 }
 
 // `value` is read once, when the editor opens.
