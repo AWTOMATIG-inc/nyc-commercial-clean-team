@@ -41,7 +41,10 @@ const MARKDOWN_COMPONENTS = {
 const OPENING_MESSAGE = {
   role: "bot",
   content:
-    "Hi! I can answer questions about our services or help you request a free quote. How can I help?",
+    "Hi! I'm Olivia, the virtual assistant for New York Commercial Clean Team. I can answer questions about our services or help you request a free quote. How can I help?",
+  // Shown instead on phones, where the keyboard leaves little room.
+  mobileContent:
+    "Hi! I'm Olivia, your virtual assistant. Ask me about our services or a free quote.",
 };
 
 const CHAT_HISTORY_KEY = "chat_history";
@@ -343,7 +346,7 @@ export default function ChatWidget() {
         <div
           role="dialog"
           aria-modal="false"
-          aria-label="Chat with New York Commercial Clean Team Inc."
+          aria-label="Chat with Olivia, New York Commercial Clean Team Inc."
           className="fixed bottom-24 right-5 z-60 w-[calc(100vw-2.5rem)] max-w-90 sm:max-w-105 h-[min(70vh,calc(100dvh-8rem))] max-h-125 bg-white rounded-2xl shadow-custom flex flex-col overflow-hidden border border-light-blue/30"
         >
           <div className="bg-slate text-white px-4 py-3 flex items-center justify-between shrink-0">
@@ -351,7 +354,7 @@ export default function ChatWidget() {
               <BotAvatar size={36} online />
               <div className="flex flex-col leading-tight min-w-0">
                 <span className="font-jetbrains font-medium text-sm sm:text-base truncate">
-                  New York Commercial Clean Team Inc.
+                  Olivia
                 </span>
                 <span className="font-inter text-[11px] sm:text-xs text-light-blue">
                   Online
@@ -404,12 +407,17 @@ export default function ChatWidget() {
                 >
                   <BotAvatar size={24} />
                   <div className="px-4 py-2.5 rounded-2xl rounded-bl-sm text-sm leading-relaxed bg-white text-dark-slate border border-light-blue/30 min-w-0">
-                    <ReactMarkdown
-                      remarkPlugins={[remarkBreaks]}
-                      components={MARKDOWN_COMPONENTS}
-                    >
-                      {message.content}
-                    </ReactMarkdown>
+                    {message.mobileContent && (
+                      <p className="sm:hidden">{message.mobileContent}</p>
+                    )}
+                    <div className={message.mobileContent && "hidden sm:block"}>
+                      <ReactMarkdown
+                        remarkPlugins={[remarkBreaks]}
+                        components={MARKDOWN_COMPONENTS}
+                      >
+                        {message.content}
+                      </ReactMarkdown>
+                    </div>
                     {message.booking && (
                       <a
                         href="/booking"
