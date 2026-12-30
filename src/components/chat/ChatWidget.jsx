@@ -59,7 +59,6 @@ const IDLE_CLOSE_MS = 10 * 60 * 1000;
 // A chat that opened by itself and was never used closes sooner.
 const UNUSED_CLOSE_MS = 2.5 * 60 * 1000;
 const COLLAPSE_DELAY_MS = 3000;
-const CLEAR_CONFIRM_MS = 3000;
 
 const NUDGE_MESSAGE = {
   role: "bot",
@@ -91,13 +90,13 @@ export default function ChatWidget() {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [quoteFlow, setQuoteFlow] = useState(null);
-  const [confirmClear, setConfirmClear] = useState(false);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const nudgeTimeoutRef = useRef(null);
   const closeTimeoutRef = useRef(null);
-  const clearConfirmTimeoutRef = useRef(null);
   const nudgeFiredRef = useRef(false);
+  // Goes up on every clear, so a reply to a cleared chat can be dropped.
+  const conversationRef = useRef(0);
 
   useEffect(() => {
     if (isOpen) {
@@ -194,6 +193,7 @@ export default function ChatWidget() {
   // closing-line bubble, since the user asked for it directly rather than the
   // bot deciding the conversation ended.
   const clearChat = () => {
+    conversationRef.current += 1;
     if (nudgeTimeoutRef.current) clearTimeout(nudgeTimeoutRef.current);
     if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
 
@@ -208,24 +208,6 @@ export default function ChatWidget() {
     } catch (error) {
       // sessionStorage unavailable — nothing to clear.
     }
-  };
-
-  // Guard against a single accidental tap losing an in-progress quote flow:
-  // first click arms a confirm state, second click (within CLEAR_CONFIRM_MS)
-  // actually clears.
-  const handleClearClick = () => {
-    if (!confirmClear) {
-      setConfirmClear(true);
-      clearConfirmTimeoutRef.current = setTimeout(() => {
-        setConfirmClear(false);
-      }, CLEAR_CONFIRM_MS);
-      return;
-    }
-    if (clearConfirmTimeoutRef.current) {
-      clearTimeout(clearConfirmTimeoutRef.current);
-    }
-    setConfirmClear(false);
-    clearChat();
   };
 
   // Idle nudge and auto-close. Both timers restart on every new message and on
@@ -268,6 +250,7 @@ export default function ChatWidget() {
     setInput("");
     nudgeFiredRef.current = false;
     setIsLoading(true);
+    const conversation = conversationRef.current;
 
     try {
       let category = "chatbot-general";
@@ -298,6 +281,7 @@ export default function ChatWidget() {
       });
 
       const data = await res.json();
+      if (conversation !== conversationRef.current) return;
       if (!res.ok || !data.reply) {
         throw new Error(data.error || "Chat request failed");
       }
@@ -323,6 +307,7 @@ export default function ChatWidget() {
         );
       }
     } catch (error) {
+      if (conversation !== conversationRef.current) return;
       setMessages((prev) =>
         trimHistory([
           ...prev,
@@ -368,18 +353,12 @@ export default function ChatWidget() {
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <button
-                onClick={handleClearClick}
-                aria-label={confirmClear ? "Confirm clear chat" : "Clear chat"}
-                title={confirmClear ? "Click again to clear chat" : "Clear chat"}
-                className={`size-8 flex items-center justify-center rounded-full transition ${
-                  confirmClear ? "bg-red/80 hover:bg-red" : "hover:bg-white/10"
-                }`}
+                onClick={clearChat}
+                aria-label="Clear chat"
+                title="Clear chat"
+                className="size-8 flex items-center justify-center rounded-full hover:bg-white/10 transition"
               >
-                <Icon
-                  icon={confirmClear ? "mdi:alert-circle-outline" : "mdi:broom"}
-                  width={18}
-                  height={18}
-                />
+                <Icon icon="mdi:broom" width={18} height={18} />
               </button>
               <button
                 onClick={() => setIsOpen(false)}
