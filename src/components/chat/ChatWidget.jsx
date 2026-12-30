@@ -53,8 +53,11 @@ const AUTO_OPEN_KEY = "chat_auto_opened";
 const CHAR_TRIM_THRESHOLD = 7000;
 const MAX_MESSAGES = 60;
 
+// Idle time before the "Still there?" message, and before the chat closes.
 const NUDGE_MS = 3 * 60 * 1000;
-const IDLE_CLOSE_MS = 2.5 * 60 * 1000;
+const IDLE_CLOSE_MS = 10 * 60 * 1000;
+// A chat that opened by itself and was never used closes sooner.
+const UNUSED_CLOSE_MS = 2.5 * 60 * 1000;
 const COLLAPSE_DELAY_MS = 3000;
 const CLEAR_CONFIRM_MS = 3000;
 
@@ -160,9 +163,8 @@ export default function ChatWidget() {
     }
   }, [quoteFlow]);
 
-  // Shared close behavior for all four triggers (thank-you, idle 10-min,
-  // retry-exhaustion, and — indirectly — the idle 3-min nudge which never
-  // calls this). Shows the closing line, then collapses to the launcher and
+  // Shared close behavior for a goodbye, the idle timer and too many invalid
+  // quote answers. Shows the closing line, then collapses to the launcher and
   // clears the conversation so reopening starts completely fresh.
   const closeChat = (closingMessage) => {
     if (nudgeTimeoutRef.current) clearTimeout(nudgeTimeoutRef.current);
@@ -226,10 +228,9 @@ export default function ChatWidget() {
     clearChat();
   };
 
-  // Idle nudge (3 min) + idle auto-close (10 min). Both timers reset on
-  // every new message (user or bot), including the nudge message itself —
-  // the nudgeFiredRef guard just stops the nudge from repeating every 3
-  // minutes while the close timer keeps counting down toward 10.
+  // Idle nudge and auto-close. Both timers restart on every new message and on
+  // typing. The nudge is a message too, so after it only the rest of the idle
+  // time is left. handleSend clears nudgeFiredRef.
   useEffect(() => {
     if (!isOpen) return;
     const hasExchange = messages.some((m) => m.role === "user");
@@ -241,15 +242,19 @@ export default function ChatWidget() {
       }, NUDGE_MS);
     }
 
+    let closeMs = UNUSED_CLOSE_MS;
+    if (hasExchange) {
+      closeMs = nudgeFiredRef.current ? IDLE_CLOSE_MS - NUDGE_MS : IDLE_CLOSE_MS;
+    }
     closeTimeoutRef.current = setTimeout(() => {
       closeChat(IDLE_CLOSE_MESSAGE);
-    }, IDLE_CLOSE_MS);
+    }, closeMs);
 
     return () => {
       clearTimeout(nudgeTimeoutRef.current);
       clearTimeout(closeTimeoutRef.current);
     };
-  }, [messages, isOpen]);
+  }, [messages, isOpen, input]);
 
   const handleSend = async () => {
     const trimmed = input.trim();
