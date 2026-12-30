@@ -67,6 +67,10 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - `facilityType` must match `industryOptions` in `src/constant/booking/booking.js`.
 - The bot is named Olivia (29 Dec 2026): header and greeting in `ChatWidget.jsx`, name in `systemPrompt.js`. Phones show the shorter `mobileContent` greeting.
 - `/api/chat` has a rate limiter.
+- **Quote emails (30 Dec 2026, tested locally, not on production):** `POST /api/quote` (website form and chat) sends a team alert to `process.env.EMAIL` and a confirmation to the customer. Code: `src/lib/quoteEmails.js`, run with `after()`, so a mail failure is only logged and never fails the quote. Confirmations are limited to one per address per hour and stop above 30 quotes per hour on the whole site; team alerts have no limit.
+- Typing "cancel" (or stop, never mind) ends the quote flow at any step. Idle timer: nudge at 3 minutes, close at 10, typing resets it; a chat nobody used closes after 2.5.
+- **Quote and booking forms (30 Dec 2026):** both check `res.ok`, so a failed save shows an error instead of success. A failed booking no longer opens the thank-you page or fires `booking_form_submit`. Both forms and the chat check emails with `isSingleEmail` (`src/lib/sanitize.js`), because yup's `.email()` accepts `jane@company` and the model rejects it. Open: the footer newsletter form still says "Subscribe successfuly!" on a server error.
+- Local mail test: put a Gmail address and its app password in `EMAIL` and `PASS` in `.env.local`, then restart the dev server.
 
 ## Admin quote status (Dec 2026): done
 
@@ -80,7 +84,7 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 
 - Local test on Docker MongoDB passed: API (401s, 409s, trash/restore/purge, legacy docs without `deletedAt`, stats, id continuity, user delete snapshot without password) and UI (Trash tabs, Undo toast, type-DELETE modal, Activity Log, View copy). Not verifiable locally: alert email delivery (dummy Gmail creds). Production smoke test passed 14 Dec 2026: trash, restore, status change, trash, delete forever, all 4 Activity Log rows with admin, New York time and real client IP.
 - Email facts (checked 14 Dec 2026): Gmail login for `admin@nyccleantinc.com` works from the VPS, and the status-change email reached an outside inbox. Booking and delete alerts go from `admin@nyccleantinc.com` to itself; we have no access to that inbox; the user decided not to pursue it (14 Dec 2026). Customers get no email when they submit a booking (never built); they only get one on a status change.
-- Known, out of scope: booking POST and status PUT return 500 when Gmail fails even though the save worked (`await transporter.sendMail` not in try/catch). `npm run lint` fails on 20 older errors (none from these commits); build passes.
+- Known, out of scope: booking status PUT returns 500 when Gmail fails even though the save worked (`await transporter.sendMail` not in try/catch; the booking POST was fixed 30 Dec 2026). `npm run lint` fails on 20 older errors (none from these commits); build passes.
 
 - Client reported "bookings get deleted automatically". Nothing deletes on its own; every loss was a manual admin DELETE, untraceable, and Atlas free tier has no backups. Fix: deletes are reversible, logged and emailed.
 - Bookings and Quotes have `deletedAt` (null = live) and `deletedBy {id,name,email}`. `DELETE /api/{booking|quote}/[id]` moves to Trash. `?permanent=true` only works on a trashed record; it writes the audit row with a full snapshot first and aborts if that fails. `POST /api/{booking|quote}/[id]/restore` brings it back. Status change on a trashed record returns 409.
