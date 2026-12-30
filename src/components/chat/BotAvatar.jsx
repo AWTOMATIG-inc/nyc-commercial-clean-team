@@ -1,8 +1,7 @@
 import Image from "next/image";
 
-// public/images/customer-agent.png is a flat navy/red call-agent icon on a
-// transparent background, square. It's small and mostly navy linework, which
-// disappears against the dark slate header — hence the light backdrop below.
+// An AI-generated portrait, cropped close because it shows at 24 to 36px. The
+// file is small (256px) on purpose: sharp can't resize images on the server.
 export default function BotAvatar({ size = 24, online = false, className = "" }) {
   return (
     <div
@@ -11,7 +10,7 @@ export default function BotAvatar({ size = 24, online = false, className = "" })
     >
       <div className="absolute inset-0 rounded-full overflow-hidden bg-skylight">
         <Image
-          src="/images/customer-agent.png"
+          src="/images/olivia.jpg"
           alt=""
           fill
           sizes={`${size}px`}
