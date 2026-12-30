@@ -1,13 +1,11 @@
+/* CoverageCarousel.jsx sets each slide's radius while swiping. */
 .custom-swiper .swiper-slide {
-  border-radius: 30px !important;
-}
-
-.custom-swiper .swiper-slide-active {
-  transform: scaleX(1.6) !important;
-  opacity: 1;
-  border-radius: 30px !important;
-}
-
-.custom-swiper .swiper-slide {
+  border-radius: 16px;
+  transition-property: transform, border-radius;
   pointer-events: auto !important;
+}
+
+.custom-swiper .swiper-slide img,
+.custom-swiper .swiper-slide [class*="swiper-slide-shadow"] {
+  border-radius: inherit;
 }
