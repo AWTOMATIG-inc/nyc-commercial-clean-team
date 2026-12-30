@@ -1,8 +1,9 @@
 import { db_connect } from "@/database";
 import { QuoteModel } from "@/database/models/quoteModel";
+import { sendQuoteEmails } from "@/lib/quoteEmails";
 import { pickStrings } from "@/lib/sanitize";
 import { revalidatePath } from "next/cache";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 const QUOTE_FIELDS = [
   "fullName",
@@ -26,6 +27,9 @@ export async function POST(request) {
       );
     }
 
+    // Sent after the response, so the customer never waits for Gmail and a mail
+    // failure can't turn a saved quote into an error.
+    after(() => sendQuoteEmails(quoteData));
 
     const paths = ["/", "/dashboard/quotes"];
     paths.forEach((p) => revalidatePath(p));

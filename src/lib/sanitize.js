@@ -25,6 +25,19 @@ export function isEmail(value) {
   );
 }
 
+// Stricter than isEmail, for addresses we send mail to. Exactly one address with
+// a real domain: no commas or brackets that a mailer could read as a list.
+const SINGLE_EMAIL_PATTERN =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+
+export function isSingleEmail(value) {
+  return (
+    typeof value === "string" &&
+    value.length <= 254 &&
+    SINGLE_EMAIL_PATTERN.test(value)
+  );
+}
+
 // For customer text placed inside HTML emails.
 export function escapeHtml(value) {
   return String(value ?? "")
