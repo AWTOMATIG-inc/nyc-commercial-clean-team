@@ -32,11 +32,14 @@ export default function Footer() {
         setEmail("");
         return toast.error("You have already Subscribed!");
       }
-      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(`Subscribe failed with status ${res.status}`);
+      }
       setEmail("");
-      return toast.success("Subscribe successfuly!");
+      return toast.success("Subscribed successfully!");
     } catch (error) {
-      console.log(error);
+      console.error(error);
+      toast.error("We couldn't subscribe you. Please try again.");
     }
   };
   if (path.includes("thankyou")) {

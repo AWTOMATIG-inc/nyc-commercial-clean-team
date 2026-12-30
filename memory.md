@@ -69,7 +69,7 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - `/api/chat` has a rate limiter.
 - **Quote emails (30 Dec 2026, tested locally, not on production):** `POST /api/quote` (website form and chat) sends a team alert to `process.env.EMAIL` and a confirmation to the customer. Code: `src/lib/quoteEmails.js`, run with `after()`, so a mail failure is only logged and never fails the quote. Confirmations are limited to one per address per hour and stop above 30 quotes per hour on the whole site; team alerts have no limit.
 - Typing "cancel" (or stop, never mind) ends the quote flow at any step. Idle timer: nudge at 3 minutes, close at 10, typing resets it; a chat nobody used closes after 2.5.
-- **Quote and booking forms (30 Dec 2026):** both check `res.ok`, so a failed save shows an error instead of success. A failed booking no longer opens the thank-you page or fires `booking_form_submit`. Both forms and the chat check emails with `isSingleEmail` (`src/lib/sanitize.js`), because yup's `.email()` accepts `jane@company` and the model rejects it. Open: the footer newsletter form still says "Subscribe successfuly!" on a server error.
+- **Quote and booking forms (30 Dec 2026):** both check `res.ok`, so a failed save shows an error instead of success. A failed booking no longer opens the thank-you page or fires `booking_form_submit`. Both forms and the chat check emails with `isSingleEmail` (`src/lib/sanitize.js`), because yup's `.email()` accepts `jane@company` and the model rejects it. The footer newsletter form checks `res.ok` too.
 - Local mail test: put a Gmail address and its app password in `EMAIL` and `PASS` in `.env.local`, then restart the dev server.
 
 ## Admin quote status (Dec 2026): done
