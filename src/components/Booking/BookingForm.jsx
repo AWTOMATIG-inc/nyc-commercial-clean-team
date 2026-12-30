@@ -48,26 +48,24 @@ export default function BookingForm() {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
-      if (data) {
-        setLoading(false)
-        trackBookingSubmit({
-          firstName: values.firstName,
-          lastName: values.lastName,
-          email: values.email,
-          phone: values.phone,
-          service: values.services?.join(", "),
-          industry: values.facilityType,
-          facilitySize: values.facilitySize,
-        });
-        // toast.success("Booking request successfull!");
-        router.push("/booking/thankyou")
-        console.log(data);
+      if (!res.ok) {
+        throw new Error(`Booking request failed with status ${res.status}`);
       }
+      trackBookingSubmit({
+        firstName: values.firstName,
+        lastName: values.lastName,
+        email: values.email,
+        phone: values.phone,
+        service: values.services?.join(", "),
+        industry: values.facilityType,
+        facilitySize: values.facilitySize,
+      });
+      // Still loading on purpose: the button stays off until the page changes.
+      router.push("/booking/thankyou");
     } catch (error) {
-      setLoading(false)
-      console.log(error);
-      toast.error("Booking request failed!");
+      setLoading(false);
+      console.error(error);
+      toast.error("We couldn't send your booking. Please try again or call us.");
     }
   };
   return (
@@ -407,7 +405,7 @@ export default function BookingForm() {
               </label>
             </div>
           </div>
-          <button disabled={!isAgree} className="disabled:bg-slate/30 disabled:cursor-not-allowed bg-slate hover:bg-slate/80 transition-all duration-300 py-2 w-full block text-white rounded-md mt-4">
+          <button disabled={!isAgree || loading} className="disabled:bg-slate/30 disabled:cursor-not-allowed bg-slate hover:bg-slate/80 transition-all duration-300 py-2 w-full block text-white rounded-md mt-4">
            {loading ? "Submitting..." : "Submit Booking Request"}
           </button>
         </div>

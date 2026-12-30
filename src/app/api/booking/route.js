@@ -4,7 +4,7 @@ import { escapeHtml, pickStrings } from "@/lib/sanitize";
 import { transporter } from "@/lib/transporter";
 import { GetTime } from "@/utility/GetTime";
 import { revalidatePath } from "next/cache";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
 // Customer-supplied fields only. status and bookingId are set by the server.
 const BOOKING_FIELDS = [
@@ -111,7 +111,7 @@ export async function POST(request) {
       <p>A new booking has been submitted by a customer. Please review the details below:</p>
       <h3 style="margin-top:20px;">Customer Information:</h3>
       <ul style="padding-left:20px;">
-      <li><strong>Name:</strong> ${firstName + "" + lastName}</li>
+      <li><strong>Name:</strong> ${firstName} ${lastName}</li>
       <li><strong>Email:</strong> ${email}</li>
       <li><strong>Phone:</strong> ${phone}</li>
       </ul>
@@ -130,7 +130,18 @@ export async function POST(request) {
       html: mail_html,
     };
 
-    await transporter.sendMail(mailOptions);
+    // Sent after the response. The booking is already saved, so a mail failure
+    // is only logged and the customer isn't told to book again.
+    after(async () => {
+      try {
+        await transporter.sendMail(mailOptions);
+      } catch (error) {
+        console.error(
+          `Booking alert email failed for booking ${bookingData.bookingId}:`,
+          error,
+        );
+      }
+    });
 
     const paths = ["/", "/dashboard/bookings"];
     paths.forEach((p) => revalidatePath(p));

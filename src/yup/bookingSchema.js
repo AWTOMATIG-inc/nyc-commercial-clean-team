@@ -1,3 +1,4 @@
+import { isSingleEmail } from "@/lib/sanitize";
 import * as Yup from "yup";
 
 export const bookingYupSchema = Yup.object().shape({
@@ -7,7 +8,11 @@ export const bookingYupSchema = Yup.object().shape({
   lastName: Yup.string()
     .min(3, "Lastname is required") // min(1) instead of min(0) to ensure non-empty
     .required("Last name is required"),
-  email: Yup.string().email("Email is invalid").required("Email is required"),
+  // .email() accepts "jane@company", which the database then rejects.
+  email: Yup.string()
+    .trim()
+    .required("Email is required")
+    .test("is-single-email", "Email is invalid", isSingleEmail),
   phone: Yup.string()
   .transform((value) => value?.replace(/\D/g, "") || "")
   .test("is-valid-us-phone", "Enter a valid USA phone number", (value) => {
