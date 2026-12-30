@@ -1,4 +1,5 @@
 import { industryOptions } from "@/constant/booking/booking";
+import { isSingleEmail } from "@/lib/sanitize";
 
 export const QUOTE_FIELDS = [
   "fullName",
@@ -13,11 +14,6 @@ export const MAX_ATTEMPTS = 3;
 export const RETRY_SUBMIT_FIELD = "__retry_submit__";
 
 const MAX_FIELD_LENGTH = 200;
-
-// Mirrors the HTML5 input[type=email] pattern — a practical stand-in for
-// quoteYupSchema.js's .email() check, good enough for chat-side validation.
-const EMAIL_REGEX =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 
 function normalizePhoneDigits(value) {
   return (value || "").replace(/\D/g, "");
@@ -98,10 +94,11 @@ const FIELD_CONFIG = {
     validate: (value) => value.trim().length >= 3,
     normalize: (value) => value.trim(),
     examplePrompt: "Please enter your full name (at least 3 characters).",
-    prompt: "Great, let's get you a quote! What's your full name?",
+    prompt:
+      "Great, let's get you a quote! What's your full name? (Type \"cancel\" anytime to stop.)",
   },
   email: {
-    validate: (value) => EMAIL_REGEX.test(value.trim()),
+    validate: (value) => isSingleEmail(value.trim()),
     normalize: (value) => value.trim(),
     examplePrompt: "Please enter a valid email address, e.g. jane@company.com",
     prompt: "Thanks! What's the best email address to reach you at?",
@@ -217,6 +214,15 @@ const QUOTE_INTENT_PATTERN =
 
 export function detectsQuoteIntent(message) {
   return QUOTE_INTENT_PATTERN.test(message || "");
+}
+
+// Matches only when the whole message is a cancel request, so a real answer that
+// contains one of these words still counts as an answer.
+const CANCEL_INTENT_PATTERN =
+  /^(?:(?:ok|okay|no|please|actually|sorry)[\s,.!]+)*(?:(?:cancel|stop|quit|exit)(?: (?:it|this|that|(?:(?:the|my|this) )?(?:quote|request|quote request)))?|never ?mind|forget (?:it|that|about it)|no,? thanks?(?: you)?|(?:i )?(?:don['’]?t|do not) want (?:a|the|this) quote(?: anymore)?)(?:[\s,.!]+(?:please|thanks|thank you))?[\s.!]*$/i;
+
+export function detectsCancelIntent(message) {
+  return CANCEL_INTENT_PATTERN.test((message || "").trim());
 }
 
 function advanceOrComplete(collected, currentField) {

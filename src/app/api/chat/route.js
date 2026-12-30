@@ -9,6 +9,7 @@ import {
 import {
   advanceQuoteFlow,
   createInitialQuoteFlowState,
+  detectsCancelIntent,
   detectsQuoteIntent,
   getFieldPrompt,
   MAX_ATTEMPTS,
@@ -232,6 +233,15 @@ export async function POST(request) {
     const category = parseCategory(body.category);
 
     if (quoteFlow) {
+      // First, because on a retry any other message submits the quote again.
+      if (detectsCancelIntent(lastUserMessage)) {
+        return NextResponse.json({
+          reply:
+            "No problem, I've cancelled that quote request. Is there anything else I can help with?",
+          quoteFlow: null,
+        });
+      }
+
       if (quoteFlow.field === RETRY_SUBMIT_FIELD) {
         const submitted = await submitQuote(request, quoteFlow.collected, category);
         if (!submitted) {
