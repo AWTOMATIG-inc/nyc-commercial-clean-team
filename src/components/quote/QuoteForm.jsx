@@ -35,17 +35,16 @@ export default function QuoteForm({pageName}) {
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
-      if (data) {
-        toast.success("Quote request submitted successfully!");
-        setLoading(false);
-        reset();
-        console.log(data);
+      if (!res.ok) {
+        throw new Error(`Quote request failed with status ${res.status}`);
       }
+      toast.success("Quote request submitted successfully!");
+      reset();
     } catch (error) {
+      console.error(error);
+      toast.error("We couldn't send your request. Please try again or call us.");
+    } finally {
       setLoading(false);
-      console.log(error);
-      toast.error("Quote request failed!");
     }
   };
   return (
