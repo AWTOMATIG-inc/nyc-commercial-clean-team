@@ -36,7 +36,7 @@ export const metadata = {
     {
       rel: "preload",
       as: "image",
-      href: "/images/videoplaceholder.webp",
+      href: "/images/hero-poster.webp",
       fetchPriority: "high",
     },
   ],

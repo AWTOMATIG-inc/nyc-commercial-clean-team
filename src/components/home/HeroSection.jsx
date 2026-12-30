@@ -31,7 +31,7 @@ export default function HeroSection() {
           </video>
         */}
         <video
-          poster="/images/videoplaceholder.webp"
+          poster="/images/hero-poster.webp"
           autoPlay
           muted
           loop
