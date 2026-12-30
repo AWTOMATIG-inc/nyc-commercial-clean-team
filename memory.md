@@ -10,6 +10,7 @@ Site: nyccleantinc.com. Next.js App Router + MongoDB, self-hosted on a VPS (PM2 
 - Internal links block (`RelatedPages.jsx`, `relatedPages.js`) was redesigned as two cards. Links carry `{ href, label, fullLabel }`: short `label` on screen, `fullLabel` in `title` and `aria-label`.
 - Canonical service URLs: `/services/{category}/{slug}` (recurring, specialty, surface, support). Old flat routes 301 to these.
 - `services/specialty.js` exports `speciality` (that spelling).
+- **Homepage hero still (30 Dec 2026):** `public/images/hero-poster.webp` is the first frame of the hero video. It is used as the `poster` in `HeroSection.jsx` and preloaded in `src/app/page.js`. When the hero video changes, replace this image too, or the old picture flashes on load.
 
 ## GSC indexing fix (Sep 2026): done
 
@@ -67,7 +68,7 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - `facilityType` must match `industryOptions` in `src/constant/booking/booking.js`.
 - The bot is named Olivia (29 Dec 2026): header and greeting in `ChatWidget.jsx`, name in `systemPrompt.js`. Phones show the shorter `mobileContent` greeting.
 - `/api/chat` has a rate limiter.
-- **Quote emails (30 Dec 2026, tested locally, not on production):** `POST /api/quote` (website form and chat) sends a team alert to `process.env.EMAIL` and a confirmation to the customer. Code: `src/lib/quoteEmails.js`, run with `after()`, so a mail failure is only logged and never fails the quote. Confirmations are limited to one per address per hour and stop above 30 quotes per hour on the whole site; team alerts have no limit.
+- **Quote emails (live since 30 Dec 2026, 844daf6; the user confirmed that the team alert and the customer confirmation both arrive from production):** `POST /api/quote` (website form and chat) sends a team alert to `process.env.EMAIL` and a confirmation to the customer. Code: `src/lib/quoteEmails.js`, run with `after()`, so a mail failure is only logged and never fails the quote. Confirmations are limited to one per address per hour and stop above 30 quotes per hour on the whole site; team alerts have no limit.
 - Olivia's picture is `public/images/olivia.jpg` (30 Dec 2026, AI-generated photo, 256px). The broom clears the chat with one click at the client's request; don't add a confirm step back.
 - Typing "cancel" (or stop, never mind) ends the quote flow at any step. Idle timer: nudge at 3 minutes, close at 10, typing resets it; a chat nobody used closes after 2.5.
 - **Quote and booking forms (30 Dec 2026):** both check `res.ok`, so a failed save shows an error instead of success. A failed booking no longer opens the thank-you page or fires `booking_form_submit`. Both forms and the chat check emails with `isSingleEmail` (`src/lib/sanitize.js`), because yup's `.email()` accepts `jane@company` and the model rejects it. The footer newsletter form checks `res.ok` too.
