@@ -66,7 +66,7 @@ Left alone on purpose: low text-to-HTML ratio warnings, low word count on privac
 - Floating widget on every page. LLM is Groq (`openai/gpt-oss-120b`, `GROQ_API_KEY`), knowledge hardcoded in the system prompt, history in sessionStorage only.
 - Collects quotes and posts them to `/api/quote`. Booking requests link to `/booking`.
 - `facilityType` must match `industryOptions` in `src/constant/booking/booking.js`.
-- The bot is named Olivia (29 Dec 2026): header and greeting in `ChatWidget.jsx`, name in `systemPrompt.js`. Phones show the shorter `mobileContent` greeting.
+- The bot is named Olivia (29 Dec 2026): header and greeting in `ChatWidget.jsx`, name in `systemPrompt.js`. The client chose one short greeting for desktop and phones, without "virtual assistant" (31 Dec 2026).
 - `/api/chat` has a rate limiter.
 - **Quote emails (live since 30 Dec 2026, 844daf6; the user confirmed that the team alert and the customer confirmation both arrive from production):** `POST /api/quote` (website form and chat) sends a team alert to `process.env.EMAIL` and a confirmation to the customer. Code: `src/lib/quoteEmails.js`, run with `after()`, so a mail failure is only logged and never fails the quote. Confirmations are limited to one per address per hour and stop above 30 quotes per hour on the whole site; team alerts have no limit.
 - Olivia's picture is `public/images/olivia.jpg` (30 Dec 2026, AI-generated photo, 256px). The broom clears the chat with one click at the client's request; don't add a confirm step back.

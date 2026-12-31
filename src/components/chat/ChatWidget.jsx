@@ -41,10 +41,7 @@ const MARKDOWN_COMPONENTS = {
 const OPENING_MESSAGE = {
   role: "bot",
   content:
-    "Hi! I'm Olivia, the virtual assistant for New York Commercial Clean Team. I can answer questions about our services or help you request a free quote. How can I help?",
-  // Shown instead on phones, where the keyboard leaves little room.
-  mobileContent:
-    "Hi! I'm Olivia, your virtual assistant. Ask me about our services or a free quote.",
+    "Hi, Olivia here! Got a question about our cleaning services, or need a free quote?",
 };
 
 const CHAT_HISTORY_KEY = "chat_history";
@@ -391,10 +388,7 @@ export default function ChatWidget() {
                 >
                   <BotAvatar size={24} />
                   <div className="px-4 py-2.5 rounded-2xl rounded-bl-sm text-sm leading-relaxed bg-white text-dark-slate border border-light-blue/30 min-w-0">
-                    {message.mobileContent && (
-                      <p className="sm:hidden">{message.mobileContent}</p>
-                    )}
-                    <div className={message.mobileContent && "hidden sm:block"}>
+                    <div>
                       <ReactMarkdown
                         remarkPlugins={[remarkBreaks]}
                         components={MARKDOWN_COMPONENTS}
